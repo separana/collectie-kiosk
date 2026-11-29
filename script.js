@@ -80,6 +80,8 @@ let ACTIVE_CAT = 'all';
 let ACTIVE_SUBCAT = 'all';
 let SEARCH_QUERY = '';
 
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+
 function saveItems() {
   localStorage.setItem(STORAGE_KEY, JSON.stringify(ITEMS));
 }
@@ -109,6 +111,20 @@ function detectTcgType(title, sub, badge, rawCat = '') {
 
 function normalizeStr(s) {
   return (s || '').toLowerCase().replace(/[^a-z0-9]/g, '');
+}
+
+function cleanVinylMeta(artistRaw, titleRaw) {
+  const artist = (artistRaw || '')
+    .split('•')[0]
+    .replace(/\(\d+\)/g, '') // verwijder Discogs "(2)" achter artiestnaam
+    .replace(/\*+$/g, '')
+    .trim();
+  const title = (titleRaw || '')
+    .replace(/\(.*?(remaster|deluxe|anniversary|edition|reissue|vinyl|lp|180g|limited).*?\)/gi, '')
+    .replace(/\[.*?\]/g, '')
+    .replace(/\s+/g, ' ')
+    .trim();
+  return { artist, title };
 }
 
 function cleanSetName(setStr) {
@@ -143,18 +159,21 @@ async function fetchItemArtAndPrice(item, forceUpdate = false) {
   let updated = false;
   const shouldUpdatePrice = forceUpdate || (!Number(item.val) && item.livePrice !== false);
 
-  // 1. VINYL (Discogs API als token aanwezig is -> exacte persing; anders iTunes)
+  // 1. VINYL (Discogs API -> iTunes -> Deezer -> MusicBrainz Cover Art Archive)
   if (item.cat === 'vinyl') {
+    const { artist, title } = cleanVinylMeta(item.sub, item.title);
     const token = localStorage.getItem(TOKEN_KEY);
+
+    // Stap A: Discogs API (als token aanwezig is)
     if (token) {
       try {
         let relId = item.discogsReleaseId;
         if (!relId) {
-          const cleanSub = (item.sub || '').split('•')[0].trim();
-          const q = encodeURIComponent(`${cleanSub} - ${item.title}`);
+          const q = encodeURIComponent(`${artist} - ${title}`);
           const sRes = await fetch(`https://api.discogs.com/database/search?q=${q}&type=release&format=vinyl&per_page=1&token=${token}`);
           const sData = await sRes.json();
           relId = sData.results?.[0]?.id;
+          if (relId) item.discogsReleaseId = String(relId);
         }
         if (relId) {
           const rRes = await fetch(`https://api.discogs.com/releases/${relId}?curr_abbr=EUR&token=${token}`);
@@ -171,21 +190,59 @@ async function fetchItemArtAndPrice(item, forceUpdate = false) {
       } catch (e) {}
     }
 
+    // Stap B: iTunes Search API (met opgeschoonde artiest & albumtitel)
     if (!item.img || forceUpdate) {
       try {
-        const artistRaw = (item.sub || '').split('•')[0].trim();
-        const term = encodeURIComponent(`${artistRaw} ${item.title}`);
-        const res = await fetch(`https://itunes.apple.com/search?term=${term}&entity=album&limit=6`);
+        const term = encodeURIComponent(`${artist} ${title}`.trim());
+        const res = await fetch(`https://itunes.apple.com/search?term=${term}&entity=album&limit=8`);
         const data = await res.json();
         const results = data.results || [];
-        const normArtist = normalizeStr(artistRaw);
-        const match = results.find(r => normArtist && normalizeStr(r.artistName).includes(normArtist)) || results[0];
+        const normArtist = normalizeStr(artist);
+        const normTitle = normalizeStr(title);
+        const match = results.find(r => normArtist && normalizeStr(r.artistName).includes(normArtist) && normalizeStr(r.collectionName).includes(normTitle))
+                   || results.find(r => normArtist && normalizeStr(r.artistName).includes(normArtist))
+                   || results.find(r => normTitle && normalizeStr(r.collectionName).includes(normTitle))
+                   || results[0];
         if (match?.artworkUrl100) {
           item.img = match.artworkUrl100.replace('100x100bb', '600x600bb');
           updated = true;
         }
       } catch (e) {}
     }
+
+    // Stap C: Deezer Open API fallback (sterk voor Belgische / elektronische / niche releases)
+    if (!item.img || forceUpdate) {
+      try {
+        const q = encodeURIComponent(artist ? `artist:"${artist}" album:"${title}"` : title);
+        const dRes = await fetch(`https://api.deezer.com/search/album?q=${q}&limit=5`);
+        const dData = await dRes.json();
+        const hit = dData.data?.[0];
+        if (hit?.cover_big || hit?.cover_medium) {
+          item.img = hit.cover_big || hit.cover_medium;
+          updated = true;
+        }
+      } catch (e) {}
+    }
+
+    // Stap D: MusicBrainz + Cover Art Archive fallback (voor vinyl-only releases)
+    if (!item.img || forceUpdate) {
+      try {
+        const mbQ = encodeURIComponent(`release:"${title}"${artist ? ` AND artist:"${artist}"` : ''}`);
+        const mbRes = await fetch(`https://musicbrainz.org/ws/2/release-group/?query=${mbQ}&fmt=json&limit=3`);
+        const mbData = await mbRes.json();
+        for (const rg of (mbData['release-groups'] || [])) {
+          if (!rg.id) continue;
+          const caaUrl = `https://coverartarchive.org/release-group/${rg.id}/front-500.jpg`;
+          const headCheck = await fetch(caaUrl, { method: 'HEAD' });
+          if (headCheck.ok) {
+            item.img = caaUrl;
+            updated = true;
+            break;
+          }
+        }
+      } catch (e) {}
+    }
+
     return updated;
   }
 
@@ -194,7 +251,7 @@ async function fetchItemArtAndPrice(item, forceUpdate = false) {
   const { rawNum, cleanNum } = extractCardNumbers(item);
   const isFoilOrSpecial = /foil|holo|reverse|etched/i.test(`${item.title} ${item.badge}`);
 
-  // 2. POKÉMON (TCGdex met set- & kaartnummer-verificatie + PokemonTCG.io fallback)
+  // 2. POKÉMON
   if (tcgGame === 'pokemon') {
     const pokeQuery = cleanTitle.replace(/gold star/i, '☆').trim();
     const setTarget = normalizeStr(cleanSetName(item.sub));
@@ -223,15 +280,9 @@ async function fetchItemArtAndPrice(item, forceUpdate = false) {
           const apiNumRaw = String(dData.localId || '').trim();
           const apiNumClean = apiNumRaw.replace(/^0+/, '');
 
-          if (setTarget && apiSet && (apiSet === setTarget || apiSet.includes(setTarget) || setTarget.includes(apiSet))) {
-            score += 15;
-          }
-          if (rawNum && (apiNumRaw === rawNum || (cleanNum && apiNumClean === cleanNum))) {
-            score += 12;
-          }
-          if (normalizeStr(dData.name) === normalizeStr(pokeQuery)) {
-            score += 5;
-          }
+          if (setTarget && apiSet && (apiSet === setTarget || apiSet.includes(setTarget) || setTarget.includes(apiSet))) score += 15;
+          if (rawNum && (apiNumRaw === rawNum || (cleanNum && apiNumClean === cleanNum))) score += 12;
+          if (normalizeStr(dData.name) === normalizeStr(pokeQuery)) score += 5;
 
           if (score > bestScore) {
             bestScore = score;
@@ -274,7 +325,7 @@ async function fetchItemArtAndPrice(item, forceUpdate = false) {
     }
   }
 
-  // 3. YU-GI-OH! (YGOPRODeck: match exacte set_code of set_name voor juiste druk & prijs)
+  // 3. YU-GI-OH!
   if (tcgGame === 'yugioh') {
     try {
       let card = null;
@@ -307,7 +358,6 @@ async function fetchItemArtAndPrice(item, forceUpdate = false) {
           updated = true;
         }
         if (shouldUpdatePrice) {
-          // Zoek de prijs van de specifieke set/druk in card_sets
           const setTarget = normalizeStr(item.sub);
           const matchingSet = (card.card_sets || []).find(s =>
             (targetSetCode && s.set_code?.toUpperCase() === targetSetCode) ||
@@ -325,7 +375,7 @@ async function fetchItemArtAndPrice(item, forceUpdate = false) {
     } catch (e) {}
   }
 
-  // 4. MAGIC: THE GATHERING (Scryfall unique=prints -> exacte set + collector number)
+  // 4. MAGIC: THE GATHERING
   if (tcgGame === 'mtg') {
     try {
       const sRes = await fetch(`https://api.scryfall.com/cards/search?q=${encodeURIComponent(`!"${cleanTitle}"`)}&unique=prints`);
@@ -341,12 +391,8 @@ async function fetchItemArtAndPrice(item, forceUpdate = false) {
           const apiSetCode = normalizeStr(cand.set);
           const apiCn = String(cand.collector_number || '').replace(/^0+/, '');
 
-          if (setTarget && (apiSetName === setTarget || apiSetName.includes(setTarget) || setTarget.includes(apiSetName) || apiSetCode === setTarget)) {
-            score += 15;
-          }
-          if (cleanNum && apiCn === cleanNum) {
-            score += 12;
-          }
+          if (setTarget && (apiSetName === setTarget || apiSetName.includes(setTarget) || setTarget.includes(apiSetName) || apiSetCode === setTarget)) score += 15;
+          if (cleanNum && apiCn === cleanNum) score += 12;
           if (score > bestScore) {
             bestScore = score;
             card = cand;
@@ -380,21 +426,41 @@ async function fetchItemArtAndPrice(item, forceUpdate = false) {
   return updated;
 }
 
-async function syncAllVisibleItems(forceImages = false) {
-  showToast('Bezig met controleren van versies & prijzen...');
-  let count = 0;
-  for (const item of ITEMS) {
-    if (forceImages) item.img = '';
-    const changed = await fetchItemArtAndPrice(item, false);
-    if (changed) count++;
+// Sync alleen items die nog een afbeelding of prijs missen (met rustige pauze tegen rate-limits)
+async function syncMissingItems(onlyMissing = true) {
+  const targets = ITEMS.filter(it =>
+    ['vinyl', 'pokemon', 'yugioh', 'mtg', 'tcg'].includes(it.cat) &&
+    (!onlyMissing || !it.img || (!Number(it.val) && it.livePrice !== false))
+  );
+
+  if (targets.length === 0) {
+    return showToast('Alle hoezen en prijzen zijn al ingeladen!');
   }
+
+  showToast(`Bezig met ophalen voor ${targets.length} items...`);
+  let count = 0;
+
+  for (let i = 0; i < targets.length; i++) {
+    const changed = await fetchItemArtAndPrice(targets[i], false);
+    if (changed) {
+      count++;
+      // Sla tussentijds elke 5 items op en ververs het scherm live
+      if (count % 5 === 0) {
+        saveItems();
+        renderVault();
+      }
+    }
+    // Korte pauze zodat iTunes / Discogs / Deezer geen verzoeken blokkeren
+    await sleep(320);
+  }
+
   saveItems();
   renderVault();
-  showToast(`Klaar! ${count} items bijgewerkt.`);
+  showToast(`Klaar! ${count} extra hoezen/prijzen gevonden.`);
 }
 
 // ==========================================
-// DRUK / VERSIE KIEZER VOOR INDIVIDUELE KAARTEN
+// DRUK / VERSIE KIEZER VOOR INDIVIDUELE KAARTEN & PLATEN
 // ==========================================
 window.openVersionPicker = async function(id) {
   const item = ITEMS.find(x => x.id === id);
@@ -402,7 +468,7 @@ window.openVersionPicker = async function(id) {
 
   const pickerBox = document.getElementById('versionPickerBox');
   pickerBox.style.display = 'block';
-  pickerBox.innerHTML = `<div class="muted" style="font-size:12px;padding:8px 0">Alle beschikbare versies &amp; drukken laden...</div>`;
+  pickerBox.innerHTML = `<div class="muted" style="font-size:12px;padding:8px 0">Alle beschikbare versies &amp; hoezen laden...</div>`;
 
   const tcgGame = item.cat === 'tcg' ? detectTcgType(item.title, item.sub, item.badge) : item.cat;
   const cleanTitle = getCleanCardTitle(item.title);
@@ -451,21 +517,31 @@ window.openVersionPicker = async function(id) {
         }));
       }
     } else if (item.cat === 'vinyl') {
-      const artistRaw = (item.sub || '').split('•')[0].trim();
-      const res = await fetch(`https://itunes.apple.com/search?term=${encodeURIComponent(`${artistRaw} ${item.title}`)}&entity=album&limit=10`);
-      const data = await res.json();
-      options = (data.results || []).map(r => ({
+      const { artist, title } = cleanVinylMeta(item.sub, item.title);
+      const [itRes, dzRes] = await Promise.all([
+        fetch(`https://itunes.apple.com/search?term=${encodeURIComponent(`${artist} ${title}`)}&entity=album&limit=8`).then(r => r.json()).catch(() => ({ results: [] })),
+        fetch(`https://api.deezer.com/search/album?q=${encodeURIComponent(`${artist} ${title}`)}&limit=6`).then(r => r.json()).catch(() => ({ data: [] }))
+      ]);
+      const itOpts = (itRes.results || []).map(r => ({
         label: `${r.collectionName} — ${r.artistName}`,
         sub: r.artistName,
         cardNum: '',
         img: r.artworkUrl100 ? r.artworkUrl100.replace('100x100bb', '600x600bb') : '',
         price: 0
       }));
+      const dzOpts = (dzRes.data || []).map(r => ({
+        label: `${r.title} — ${r.artist?.name || artist}`,
+        sub: r.artist?.name || artist,
+        cardNum: '',
+        img: r.cover_big || r.cover_medium || '',
+        price: 0
+      }));
+      options = [...itOpts, ...dzOpts];
     }
   } catch (e) {}
 
   if (!options.length) {
-    pickerBox.innerHTML = `<div class="muted" style="font-size:12px;padding:8px 0">Geen andere drukken gevonden. Pas eventueel de titel of setnaam aan.</div>`;
+    pickerBox.innerHTML = `<div class="muted" style="font-size:12px;padding:8px 0">Geen andere hoezen gevonden.</div>`;
     return;
   }
 
@@ -475,7 +551,7 @@ window.openVersionPicker = async function(id) {
     <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;max-height:240px;overflow-y:auto">
       ${options.map((opt, idx) => `
         <div onclick="applyVersionOption('${id}', ${idx})" style="background:#0b0f17;border:1px solid rgba(255,255,255,.1);border-radius:10px;padding:6px;cursor:pointer;text-align:center">
-          ${opt.img ? `<img src="${opt.img}" style="width:100%;height:88px;object-fit:contain;border-radius:6px">` : '<div style="height:88px;display:flex;align-items:center;justify-content:center">🃏</div>'}
+          ${opt.img ? `<img src="${opt.img}" style="width:100%;height:88px;object-fit:contain;border-radius:6px">` : '<div style="height:88px;display:flex;align-items:center;justify-content:center">💿</div>'}
           <div style="font-size:10px;font-weight:700;margin-top:4px;line-height:1.2">${opt.label}</div>
           ${opt.price > 0 ? `<div style="font-size:10px;color:var(--gold);margin-top:2px">€${opt.price}</div>` : ''}
         </div>
@@ -582,7 +658,8 @@ document.getElementById('searchInput').oninput = (e) => {
   renderVault();
 };
 
-document.getElementById('btnSyncLive').onclick = () => syncAllVisibleItems(true);
+// Live Sync vult nu rustig alle ontbrekende hoezen en prijzen aan zonder bestaande goede plaatjes te wissen
+document.getElementById('btnSyncLive').onclick = () => syncMissingItems(true);
 
 document.getElementById('btnRandomPick').onclick = () => {
   const pool = getFilteredItems();
@@ -630,7 +707,7 @@ window.openDetailModal = function(id) {
     <div class="muted" style="text-align:center;font-size:13px;margin-top:4px">${item.sub || ''}${item.cardNum ? ` • #${item.cardNum}` : ''}</div>
 
     <div style="text-align:center;margin-top:10px">
-      <button class="btn-glass" style="font-size:12px;padding:6px 12px" onclick="openVersionPicker('${item.id}')">🎨 Kies andere versie / druk</button>
+      <button class="btn-glass" style="font-size:12px;padding:6px 12px" onclick="openVersionPicker('${item.id}')">🎨 Kies andere hoes / versie</button>
     </div>
     <div id="versionPickerBox" style="display:none;margin-top:10px;padding:10px;background:rgba(255,255,255,.03);border-radius:12px;border:1px solid var(--border)"></div>
 
@@ -915,7 +992,7 @@ document.getElementById('smartImportFile').onchange = async (e) => {
     renderVault();
     document.getElementById('toolsModal').style.display = 'none';
     showToast(`${added} items geïmporteerd! Afbeeldingen worden opgehaald...`);
-    syncAllVisibleItems(false);
+    syncMissingItems(true);
   } catch (err) {
     e.target.value = '';
     showToast('Fout bij lezen bestand: ' + err.message);
@@ -927,7 +1004,7 @@ document.getElementById('btnSaveToken').onclick = () => {
   if (tok) localStorage.setItem(TOKEN_KEY, tok);
   else localStorage.removeItem(TOKEN_KEY);
   document.getElementById('toolsModal').style.display = 'none';
-  syncAllVisibleItems(false);
+  syncMissingItems(true);
 };
 
 document.getElementById('btnExportJson').onclick = () => {
@@ -942,12 +1019,12 @@ document.getElementById('btnResetStarter').onclick = () => {
   ITEMS = [...STARTER_VAULT];
   saveItems();
   renderVault();
-  syncAllVisibleItems(false);
+  syncMissingItems(true);
   document.getElementById('toolsModal').style.display = 'none';
 };
 
 // Init
 renderVault();
 if (ITEMS.some(it => !it.img && ['vinyl', 'pokemon', 'yugioh', 'mtg', 'tcg'].includes(it.cat))) {
-  syncAllVisibleItems(false);
+  syncMissingItems(true);
 }
