@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+  <title>De Wolf Vault – Vinyl, TCG &amp; Retro Kiosk</title>
+  <meta name="theme-color" content="#090b0f">
+  <link rel="manifest" href="manifest.json">
+  <link rel="icon" type="image/jpeg" href="icon.jpg">
+  <link rel="stylesheet" href="style.css?v=1">
+</head>
+<body>
+  <header class="vault-header">
+    <div class="wrap">
+      <div class="top-row">
+        <div>
+          <div class="eyebrow">PERSOONLIJKE COLLECTIE KIOSK</div>
+          <h1>De Wolf Vault</h1>
+        </div>
+        <div class="stats-glass">
+          <div class="stat-block">
+            <span class="stat-lbl">Items</span>
+            <b id="totalCount">0</b>
+          </div>
+          <div class="stat-div"></div>
+          <div class="stat-block">
+            <span class="stat-lbl">Waarde</span>
+            <b id="totalValue" class="gold-txt">€0</b>
+          </div>
+        </div>
+      </div>
+
+      <div class="filter-bar">
+        <button class="pill active" data-cat="all">Alles</button>
+        <button class="pill" data-cat="vinyl">💿 Vinyl</button>
+        <button class="pill" data-cat="tcg">✨ Graded &amp; Sealed TCG</button>
+        <button class="pill" data-cat="retro">🕹️ Retro &amp; Arcade</button>
+      </div>
+
+      <div class="action-bar">
+        <div class="search-wrap">
+          <span>🔍</span>
+          <input id="searchInput" type="search" placeholder="Zoek op artiest, kaart, game of locatie...">
+        </div>
+        <button id="btnRandomPick" class="btn-gold">🎲 Kies voor vanavond</button>
+        <button id="btnOpenAdd" class="btn-glass">+ Toevoegen</button>
+        <button id="btnOpenTools" class="btn-glass" title="Discogs CSV & Backup">⚙️</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <!-- SPOTLIGHT BANNER (verschijnt bij Random Pick) -->
+    <div id="spotlightBox" class="spotlight-card" style="display:none"></div>
+
+    <!-- VISUELE KIOSK GRID -->
+    <div id="vaultGrid" class="vault-grid"></div>
+  </main>
+
+  <!-- DETAIL & VINYL SPIN MODAL -->
+  <div id="detailModal" class="modal-backdrop" style="display:none">
+    <div class="modal-card detail-modal" id="detailContent"></div>
+  </div>
+
+  <!-- NIEUW ITEM TOEVOEGEN MODAL -->
+  <div id="addModal" class="modal-backdrop" style="display:none">
+    <div class="modal-card">
+      <div class="modal-head">
+        <h2>Nieuw pronkstuk toevoegen</h2>
+        <button class="icon-close" data-close="addModal">✕</button>
+      </div>
+      <div class="form-grid">
+        <label>Categorie
+          <select id="inpCat">
+            <option value="vinyl">💿 Vinyl Plaat</option>
+            <option value="tcg">✨ Graded / Sealed TCG</option>
+            <option value="retro">🕹️ Retro Game / Hardware</option>
+          </select>
+        </label>
+        <label>Titel / Kaart / Game
+          <input id="inpTitle" type="text" placeholder="bv. Favourite Worst Nightmare">
+        </label>
+        <label>Artiest / Set / Systeem
+          <input id="inpSub" type="text" placeholder="bv. Arctic Monkeys (2007)">
+        </label>
+        <div class="form-row-2">
+          <label>Badge / Grade / Staat
+            <input id="inpBadge" type="text" placeholder="bv. LP • Mint / PSA 10 / CIB">
+          </label>
+          <label>Geschatte Waarde (€)
+            <input id="inpVal" type="number" placeholder="35">
+          </label>
+        </div>
+        <label>Opslaglocatie in huis
+          <input id="inpLoc" type="text" placeholder="bv. Platenkast woonkamer / Curver-box">
+        </label>
+        <label>Afbeelding URL (laat leeg om hoes automatisch te zoeken)
+          <input id="inpImg" type="url" placeholder="https://...">
+        </label>
+        <label>Persoonlijke notitie
+          <input id="inpNote" type="text" placeholder="bv. Klinkt heerlijk op de Audio-Technica">
+        </label>
+      </div>
+      <div class="modal-actions">
+        <button id="btnAutoCover" class="btn-glass">🖼️ Zoek hoes automatisch</button>
+        <button id="btnSaveItem" class="btn-gold">Opslaan in Vault</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- DISCOGS CSV & BACKUP MODAL -->
+  <div id="toolsModal" class="modal-backdrop" style="display:none">
+    <div class="modal-card">
+      <div class="modal-head">
+        <h2>Discogs Import &amp; Backup</h2>
+        <button class="icon-close" data-close="toolsModal">✕</button>
+      </div>
+      <p class="muted" style="font-size:13px;line-height:1.5">
+        Exporteer op Discogs je collectie als <b>CSV</b> en laad het bestand hieronder in. De kiosk zet al je platen direct klaar in je vinylbak.
+      </p>
+      <div class="tool-block">
+        <label class="file-drop">
+          <span>📥 Selecteer Discogs <b>collection.csv</b></span>
+          <input id="discogsFile" type="file" accept=".csv" style="display:none">
+        </label>
+      </div>
+      <div class="tool-block" style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px">
+        <button id="btnExportJson" class="btn-glass" style="flex:1">💾 Exporteer Backup (JSON)</button>
+        <label class="btn-glass" style="flex:1;text-align:center;cursor:pointer">
+          📂 Herstel Backup
+          <input id="importJsonFile" type="file" accept=".json" style="display:none">
+        </label>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast" class="toast"></div>
+  <script src="script.js?v=1" defer></script>
+  <script>
+    if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js');
+  </script>
+</body>
+</html>
