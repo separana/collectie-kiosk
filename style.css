@@ -1,0 +1,174 @@
+:root{
+  --bg:#090b0f;--card:#11161f;--card-hover:#171e2b;--border:rgba(255,255,255,.08);
+  --text:#f1f5f9;--muted:#94a3b8;--gold:#f3d078;--gold-dark:#b88928;--emerald:#34d399;--purple:#c084fc
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{
+  margin:0;color:var(--text);
+  font-family:system-ui,-apple-system,Segoe UI,Inter,Roboto,sans-serif;
+  background:
+    radial-gradient(900px 500px at 15% -10%, rgba(243,208,120,.11), transparent 60%),
+    radial-gradient(800px 500px at 90% 0%, rgba(192,132,252,.08), transparent 55%),
+    var(--bg);
+  min-height:100vh
+}
+.wrap{max-width:1120px;margin:0 auto;padding:0 16px}
+
+/* Glass Header */
+.vault-header{
+  position:sticky;top:0;z-index:20;
+  background:rgba(9,11,15,.84);backdrop-filter:blur(16px);
+  border-bottom:1px solid var(--border);padding:14px 0 12px
+}
+.top-row{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:12px}
+.eyebrow{font-size:10px;font-weight:800;letter-spacing:.14em;color:var(--gold);margin-bottom:2px}
+h1{margin:0;font-size:22px;font-weight:900;letter-spacing:-.02em}
+h2{margin:0;font-size:18px;font-weight:800}
+
+.stats-glass{
+  display:flex;align-items:center;gap:12px;
+  background:rgba(255,255,255,.04);border:1px solid var(--border);
+  padding:7px 14px;border-radius:14px
+}
+.stat-block{display:flex;flex-direction:column;align-items:flex-end}
+.stat-lbl{font-size:10px;text-transform:uppercase;color:var(--muted);letter-spacing:.06em}
+.stat-block b{font-size:15px;font-weight:800}
+.stat-div{width:1px;height:24px;background:var(--border)}
+.gold-txt{color:var(--gold)}
+
+/* Filter Pills & Action Bar */
+.filter-bar{display:flex;gap:8px;overflow-x:auto;padding-bottom:8px}
+.pill{
+  border:1px solid var(--border);background:rgba(255,255,255,.03);color:var(--muted);
+  padding:7px 14px;border-radius:999px;font-size:13px;font-weight:600;cursor:pointer;white-space:nowrap;
+  transition:all .2s
+}
+.pill.active{
+  background:linear-gradient(135deg, rgba(243,208,120,.22), rgba(184,137,40,.12));
+  border-color:rgba(243,208,120,.55);color:#fef0c3
+}
+
+.action-bar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:4px}
+.search-wrap{
+  flex:1;min-width:190px;display:flex;align-items:center;gap:8px;
+  background:rgba(255,255,255,.04);border:1px solid var(--border);
+  padding:0 12px;border-radius:12px
+}
+.search-wrap input{
+  width:100%;background:transparent;border:none;color:var(--text);
+  padding:9px 0;font-size:13px;outline:none
+}
+button,.btn-glass{
+  border:1px solid var(--border);background:rgba(255,255,255,.05);color:var(--text);
+  padding:9px 13px;border-radius:12px;font-size:13px;font-weight:700;cursor:pointer;
+  transition:transform .15s,background .2s
+}
+button:active{transform:scale(.96)}
+.btn-gold{
+  background:linear-gradient(135deg,#f3d078,#c6932c);color:#120e04;border:none;
+  box-shadow:0 4px 16px rgba(243,208,120,.22)
+}
+
+/* Spotlight Card */
+.spotlight-card{
+  margin:18px 0 6px;padding:16px;border-radius:20px;
+  background:linear-gradient(135deg, rgba(243,208,120,.14), rgba(17,22,31,.95) 60%);
+  border:1px solid rgba(243,208,120,.45);
+  display:flex;gap:16px;align-items:center;flex-wrap:wrap;
+  box-shadow:0 12px 32px rgba(0,0,0,.45);animation:popIn .3s ease
+}
+@keyframes popIn{from{opacity:0;transform:translateY(-8px)}to{opacity:1;transform:translateY(0)}}
+
+/* Visual Kiosk Grid */
+.vault-grid{
+  display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));
+  gap:16px;padding:18px 0 50px
+}
+@media(max-width:500px){.vault-grid{grid-template-columns:repeat(2,1fr);gap:12px}}
+
+.kiosk-card{
+  position:relative;background:var(--card);border:1px solid var(--border);
+  border-radius:18px;overflow:hidden;cursor:pointer;
+  display:flex;flex-direction:column;
+  transition:transform .25s cubic-bezier(.2,.8,.2,1), border-color .25s, box-shadow .25s
+}
+.kiosk-card:hover{
+  transform:translateY(-4px);border-color:rgba(243,208,120,.45);
+  box-shadow:0 14px 28px rgba(0,0,0,.5)
+}
+
+/* Holografische glans voor Graded TCG */
+.kiosk-card.tcg::after{
+  content:"";position:absolute;inset:0;pointer-events:none;
+  background:linear-gradient(125deg, transparent 30%, rgba(255,255,255,.11) 48%, rgba(192,132,252,.14) 52%, transparent 70%);
+  opacity:.75
+}
+
+.art-box{
+  position:relative;width:100%;aspect-ratio:1/1;
+  background:linear-gradient(145deg,#182030,#0c1017);
+  display:flex;align-items:center;justify-content:center;overflow:hidden
+}
+.art-box img{width:100%;height:100%;object-fit:cover;transition:transform .4s ease}
+.kiosk-card:hover .art-box img{transform:scale(1.05)}
+.art-fallback{font-size:46px;opacity:.85}
+
+.badge-top{
+  position:absolute;top:9px;left:9px;
+  background:rgba(9,11,15,.82);backdrop-filter:blur(8px);
+  border:1px solid rgba(255,255,255,.14);color:#f8fafc;
+  font-size:10px;font-weight:800;padding:4px 8px;border-radius:8px;letter-spacing:.03em
+}
+.badge-val{
+  position:absolute;bottom:9px;right:9px;
+  background:rgba(9,11,15,.86);backdrop-filter:blur(8px);
+  border:1px solid rgba(243,208,120,.4);color:var(--gold);
+  font-size:11px;font-weight:800;padding:3px 8px;border-radius:8px
+}
+
+.card-body{padding:12px;display:flex;flex-direction:column;gap:4px;flex:1}
+.card-title{font-size:14px;font-weight:800;line-height:1.25;color:#f8fafc}
+.card-sub{font-size:12px;color:var(--muted)}
+.card-loc{margin-top:auto;padding-top:8px;font-size:11px;color:#cbd5e1;opacity:.85}
+
+/* Modals & Vinyl Disc Animatie */
+.modal-backdrop{
+  position:fixed;inset:0;z-index:50;background:rgba(4,6,9,.82);backdrop-filter:blur(10px);
+  display:flex;align-items:center;justify-content:center;padding:16px
+}
+.modal-card{
+  width:100%;max-width:520px;max-height:90vh;overflow-y:auto;
+  background:#11161f;border:1px solid rgba(255,255,255,.12);
+  border-radius:22px;padding:20px;box-shadow:0 24px 60px rgba(0,0,0,.75)
+}
+.modal-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:14px}
+.icon-close{padding:5px 10px;border-radius:9px;font-size:13px}
+
+.vinyl-stage{
+  position:relative;width:190px;height:190px;margin:6px auto 18px;
+  display:flex;align-items:center
+}
+.sleeve-cover{
+  position:relative;z-index:2;width:175px;height:175px;border-radius:12px;
+  overflow:hidden;box-shadow:0 12px 28px rgba(0,0,0,.65);background:#1b2432;
+  display:flex;align-items:center;justify-content:center;font-size:54px
+}
+.sleeve-cover img{width:100%;height:100%;object-fit:cover}
+.vinyl-disc{
+  position:absolute;right:-34px;width:162px;height:162px;border-radius:50%;z-index:1;
+  background:radial-gradient(circle, var(--gold) 0 18%, #111 19% 21%, #1c1f26 22% 45%, #0d0f13 46% 65%, #1c1f26 66% 100%);
+  box-shadow:0 8px 20px rgba(0,0,0,.6);animation:spinDisc 9s linear infinite
+}
+@keyframes spinDisc{from{transform:rotate(0deg)}to{transform:rotate(360deg)}}
+
+.detail-meta{display:grid;gap:8px;background:rgba(255,255,255,.03);border:1px solid var(--border);border-radius:14px;padding:12px;font-size:13px;margin:12px 0}
+.form-grid{display:grid;gap:10px}
+.form-row-2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+label{display:flex;flex-direction:column;gap:5px;font-size:12px;font-weight:700;color:var(--muted)}
+input,select{background:#0b0e14;border:1px solid var(--border);color:var(--text);padding:10px 12px;border-radius:11px;font-size:13px;outline:none}
+.modal-actions{display:flex;justify-content:flex-end;gap:8px;margin-top:16px}
+.file-drop{display:flex;align-items:center;justify-content:center;padding:18px;border:1px dashed rgba(243,208,120,.5);border-radius:14px;background:rgba(243,208,120,.05);cursor:pointer;color:#fef0c3}
+.muted{color:var(--muted)}
+
+.toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%) translateY(20px);background:#151c28;border:1px solid var(--gold);color:#fef0c3;padding:9px 18px;border-radius:999px;font-size:13px;font-weight:700;opacity:0;pointer-events:none;z-index:99;transition:all .2s}
+.toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
