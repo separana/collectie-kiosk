@@ -138,29 +138,68 @@ async function fetchItemArtAndPrice(item, forcePrice = false) {
     }
   }
 
-  // 2. TCG: TCGdex Open API (kaartafbeelding + Cardmarket EUR trendprijs)
+  // 2. TCG: Pokémon (TCGdex + PokemonTCG.io fallback) & Yu-Gi-Oh! (YGOPRODeck)
   if (item.cat === 'tcg') {
-    try {
-      const cleanName = encodeURIComponent(item.title.replace(/\(.*?\)/g, '').trim());
-      const res = await fetch(`https://api.tcgdex.net/v2/en/cards?name=${cleanName}`);
-      const list = await res.json();
-      if (Array.isArray(list) && list.length > 0) {
-        const match = list.find(c => c.image) || list[0];
-        if (!item.img && match.image) {
-          item.img = `${match.image}/high.webp`;
-          updated = true;
-        }
-        if (match.id && (forcePrice || item.livePrice)) {
-          const dRes = await fetch(`https://api.tcgdex.net/v2/en/cards/${match.id}`);
-          const dData = await dRes.json();
-          const cmPrice = dData.pricing?.cardmarket?.trend || dData.pricing?.cardmarket?.avg;
-          if (cmPrice && cmPrice > 0) {
-            item.val = Math.round(cmPrice * 100) / 100;
+    const isYugioh = /yu-gi-oh|cyber|dragon|crv-|lob-|mrd-/i.test(`${item.title} ${item.sub} ${item.badge}`);
+    const cleanTitle = item.title.replace(/\(.*?\)/g, '').trim();
+
+    if (isYugioh) {
+      try {
+        const yRes = await fetch(`https://db.ygoprodeck.com/api/v7/cardinfo.php?fname=${encodeURIComponent(cleanTitle)}`);
+        const yData = await yRes.json();
+        const card = yData.data?.[0];
+        if (card) {
+          if (!item.img && card.card_images?.[0]?.image_url) {
+            item.img = card.card_images[0].image_url;
+            updated = true;
+          }
+          const cm = parseFloat(card.card_prices?.[0]?.cardmarket_price || 0);
+          if (cm > 0 && (forcePrice || item.livePrice)) {
+            item.val = cm;
             updated = true;
           }
         }
+      } catch (e) {}
+    } else {
+      // Pokémon: vervang 'Gold Star' door het officiële '☆' symbool voor exacte matches
+      const pokeQuery = cleanTitle.replace(/gold star/i, '☆').trim();
+      try {
+        const res = await fetch(`https://api.tcgdex.net/v2/en/cards?name=${encodeURIComponent(pokeQuery)}`);
+        const list = await res.json();
+        if (Array.isArray(list) && list.length > 0) {
+          const subLow = (item.sub || '').toLowerCase();
+          const match = list.find(c => c.image && subLow && c.id.toLowerCase().includes(subLow.slice(0, 4)))
+                     || list.find(c => c.image)
+                     || list[0];
+          if (match.id) {
+            const dRes = await fetch(`https://api.tcgdex.net/v2/en/cards/${match.id}`);
+            const dData = await dRes.json();
+            if (!item.img && dData.image) {
+              item.img = `${dData.image}/high.webp`;
+              updated = true;
+            }
+            const cmPrice = dData.pricing?.cardmarket?.trend || dData.pricing?.cardmarket?.avg;
+            if (cmPrice && cmPrice > 0 && (forcePrice || item.livePrice)) {
+              item.val = Math.round(cmPrice * 100) / 100;
+              updated = true;
+            }
+          }
+        }
+      } catch (e) {}
+
+      // Fallback naar PokemonTCG.io API als TCGdex nog geen afbeelding vond
+      if (!item.img) {
+        try {
+          const pRes = await fetch(`https://api.pokemontcg.io/v2/cards?q=name:"${encodeURIComponent(pokeQuery)}"&pageSize=1`);
+          const pData = await pRes.json();
+          const pCard = pData.data?.[0];
+          if (pCard?.images?.large || pCard?.images?.small) {
+            item.img = pCard.images.large || pCard.images.small;
+            updated = true;
+          }
+        } catch (e) {}
       }
-    } catch (e) {}
+    }
   }
 
   return updated;
