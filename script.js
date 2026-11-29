@@ -1,85 +1,73 @@
 const STARTER_VAULT = [
   {
-    id: 'v1', cat: 'vinyl', title: 'Favourite Worst Nightmare', sub: 'Arctic Monkeys • 2007',
-    badge: 'LP • Vinyl', val: 32, loc: 'Platenkast woonkamer (Audio-Technica)',
-    img: 'https://coverartarchive.org/release-group/89821240-9657-331d-84a0-a2b13a5a8528/front-500.jpg',
-    note: 'Opzetten voor Brianstorm & Fluorescent Adolescent.'
+    id: 'v1', cat: 'vinyl', title: 'Favourite Worst Nightmare', sub: 'Arctic Monkeys',
+    badge: 'LP • 2007', val: 32, loc: 'Platenkast woonkamer (Audio-Technica)',
+    img: '', note: 'Opzetten voor Brianstorm & Fluorescent Adolescent.', livePrice: true
   },
   {
-    id: 'v2', cat: 'vinyl', title: 'Enter the Wu-Tang (36 Chambers)', sub: 'Wu-Tang Clan • 1993',
-    badge: 'LP • Classic', val: 35, loc: 'Platenkast woonkamer',
-    img: 'https://coverartarchive.org/release-group/0605371e-34b3-3397-a32c-204684166451/front-500.jpg',
-    note: 'Klassieker op de Sony STR-DH190.'
+    id: 'v2', cat: 'vinyl', title: 'Enter the Wu-Tang (36 Chambers)', sub: 'Wu-Tang Clan',
+    badge: 'LP • 1993', val: 35, loc: 'Platenkast woonkamer',
+    img: '', note: 'Klassieker op de Sony STR-DH190.', livePrice: true
   },
   {
-    id: 'v3', cat: 'vinyl', title: 'Rubber Factory', sub: 'The Black Keys • 2004',
-    badge: 'LP • Blues Rock', val: 30, loc: 'Platenkast woonkamer',
-    img: 'https://coverartarchive.org/release-group/07b25f13-77d0-3f73-84c5-71d292252641/front-500.jpg',
-    note: 'Rauwe gitaarsound op vinyl.'
+    id: 'v3', cat: 'vinyl', title: 'Rubber Factory', sub: 'The Black Keys',
+    badge: 'LP • 2004', val: 30, loc: 'Platenkast woonkamer',
+    img: '', note: 'Rauwe gitaarsound op vinyl.', livePrice: true
   },
   {
-    id: 'v4', cat: 'vinyl', title: 'Nonagon Infinity', sub: 'King Gizzard & The Lizard Wizard • 2016',
-    badge: 'LP • Psychedelic', val: 34, loc: 'Platenkast woonkamer',
-    img: 'https://coverartarchive.org/release-group/36b5f574-4195-4651-9713-6233a6700729/front-500.jpg',
-    note: 'Oneindige loop van psych-rock.'
+    id: 'v4', cat: 'vinyl', title: 'Nonagon Infinity', sub: 'King Gizzard & The Lizard Wizard',
+    badge: 'LP • 2016', val: 34, loc: 'Platenkast woonkamer',
+    img: '', note: 'Oneindige loop van psych-rock.', livePrice: true
   },
   {
-    id: 't1', cat: 'tcg', title: 'Rayquaza Gold Star', sub: 'EX Deoxys #107',
+    id: 't1', cat: 'tcg', title: 'Rayquaza Gold Star', sub: 'EX Deoxys',
     badge: 'PSA 10 GEM MINT', val: 0, loc: 'Curver-box archiefkast',
-    img: 'https://images.pokemontcg.io/ex8/107_hires.png',
-    note: 'Kroonjuweel van de collectie.'
+    img: '', note: 'Kroonjuweel van de collectie (Graded PSA 10).', livePrice: false
   },
   {
-    id: 't2', cat: 'tcg', title: 'Torchic Gold Star', sub: 'EX Team Rocket Returns #108',
+    id: 't2', cat: 'tcg', title: 'Torchic Gold Star', sub: 'EX Team Rocket Returns',
     badge: 'PSA 10 GEM MINT', val: 0, loc: 'Curver-box archiefkast',
-    img: 'https://images.pokemontcg.io/ex7/108_hires.png',
-    note: 'Top-tier Gold Star slab.'
+    img: '', note: 'Top-tier Gold Star slab (Graded PSA 10).', livePrice: false
   },
   {
-    id: 't3', cat: 'tcg', title: '1st Edition Shining Charizard', sub: 'Neo Destiny #107',
+    id: 't3', cat: 'tcg', title: 'Shining Charizard', sub: 'Neo Destiny',
+    badge: '1st Ed • PSA 10', val: 0, loc: 'Curver-box archiefkast',
+    img: '', note: '1st Edition Neo Destiny PSA 10.', livePrice: false
+  },
+  {
+    id: 't4', cat: 'tcg', title: 'Shining Mew', sub: 'Shining Legends',
     badge: 'PSA 10 GEM MINT', val: 0, loc: 'Curver-box archiefkast',
-    img: 'https://images.pokemontcg.io/neo4/107_hires.png',
-    note: '1st Edition Neo Destiny.'
+    img: '', note: 'Holo texture komt prachtig uit in PSA 10.', livePrice: false
   },
   {
-    id: 't4', cat: 'tcg', title: 'Shining Mew', sub: 'Shining Legends #40',
-    badge: 'PSA 10 GEM MINT', val: 0, loc: 'Curver-box archiefkast',
-    img: 'https://images.pokemontcg.io/sm35/40_hires.png',
-    note: 'Holo texture komt prachtig uit in PSA 10.'
+    id: 't5', cat: 'tcg', title: 'Cyber End Dragon', sub: 'Cybernetic Revolution (Ultimate Rare)',
+    badge: 'PSA 6 • Yu-Gi-Oh!', val: 0, loc: 'Curver-box archiefkast',
+    img: '', note: 'Klassieke GX Ultimate Rare.', livePrice: false
   },
   {
-    id: 't5', cat: 'tcg', title: 'Cyber End Dragon (Ultimate Rare)', sub: 'Yu-Gi-Oh! CRV-EN036',
-    badge: 'PSA 6 • Ultimate', val: 0, loc: 'Curver-box archiefkast',
-    img: '',
-    note: 'Klassieke GX Ultimate Rare.'
-  },
-  {
-    id: 'r1', cat: 'retro', title: 'Pokémon SoulSilver (CIB + Pokéwalker)', sub: 'Nintendo DS • Compleet in doos',
+    id: 'r1', cat: 'retro', title: 'Pokémon SoulSilver (CIB + Pokéwalker)', sub: 'Nintendo DS',
     badge: 'CIB • Collector', val: 240, loc: 'Retro vitrine',
-    img: '',
-    note: 'Inclusief werkende Pokéwalker en big box.'
+    img: '', note: 'Inclusief werkende Pokéwalker en big box.', livePrice: false
   },
   {
-    id: 'r2', cat: 'retro', title: 'Pokémon Silver (CIB)', sub: 'Game Boy Color • Compleet in doos',
+    id: 'r2', cat: 'retro', title: 'Pokémon Silver (CIB)', sub: 'Game Boy Color',
     badge: 'CIB • GBC', val: 190, loc: 'Retro vitrine',
-    img: '',
-    note: 'Voor de paarse transparante Game Boy Color.'
+    img: '', note: 'Voor de paarse transparante Game Boy Color.', livePrice: false
   },
   {
     id: 'r3', cat: 'retro', title: '1991 Gottlieb Car Hop', sub: 'Arcade Flipperkast',
     badge: 'Arcade • 1991', val: 0, loc: 'Speelkamer',
-    img: '',
-    note: 'Altijd klaar voor een potje.'
+    img: '', note: 'Altijd klaar voor een potje.', livePrice: false
   },
   {
     id: 'r4', cat: 'retro', title: 'Eleco Sinbad Adventure', sub: 'Japanse Pachislo Slot Machine',
     badge: 'Pachislo • Token', val: 0, loc: 'Speelkamer',
-    img: '',
-    note: 'Originele Japanse skill-stop kast.'
+    img: '', note: 'Originele Japanse skill-stop kast.', livePrice: false
   }
 ];
 
-const STORAGE_KEY = 'de-wolf-vault-v1';
+const STORAGE_KEY = 'de-wolf-vault-v2';
+const TOKEN_KEY = 'de-wolf-discogs-token';
 let ITEMS = JSON.parse(localStorage.getItem(STORAGE_KEY) || 'null') || [...STARTER_VAULT];
 let ACTIVE_CAT = 'all';
 let SEARCH_QUERY = '';
@@ -92,7 +80,7 @@ function showToast(msg) {
   const t = document.getElementById('toast');
   t.textContent = msg;
   t.classList.add('show');
-  setTimeout(() => t.classList.remove('show'), 2400);
+  setTimeout(() => t.classList.remove('show'), 2600);
 }
 
 function catIcon(cat) {
@@ -101,6 +89,91 @@ function catIcon(cat) {
   return '🕹️';
 }
 
+// ==========================================
+// LIVE AFBEELDINGEN & PRIJZEN OPHALEN
+// ==========================================
+async function fetchItemArtAndPrice(item, forcePrice = false) {
+  let updated = false;
+
+  // 1. VINYL: iTunes API (betrouwbare 600x600 hoes) + optionele Discogs API prijs
+  if (item.cat === 'vinyl') {
+    if (!item.img) {
+      try {
+        const term = encodeURIComponent(`${item.sub} ${item.title}`);
+        const res = await fetch(`https://itunes.apple.com/search?term=${term}&entity=album&limit=1`);
+        const data = await res.json();
+        const art = data.results?.[0]?.artworkUrl100;
+        if (art) {
+          item.img = art.replace('100x100bb', '600x600bb');
+          updated = true;
+        }
+      } catch (e) {}
+    }
+
+    const token = localStorage.getItem(TOKEN_KEY);
+    if (token && (forcePrice || item.livePrice)) {
+      try {
+        const q = encodeURIComponent(`${item.sub} - ${item.title}`);
+        const sRes = await fetch(`https://api.discogs.com/database/search?q=${q}&type=release&format=vinyl&per_page=1&token=${token}`);
+        const sData = await sRes.json();
+        const relId = sData.results?.[0]?.id;
+        if (relId) {
+          const rRes = await fetch(`https://api.discogs.com/releases/${relId}?curr_abbr=EUR&token=${token}`);
+          const rData = await rRes.json();
+          if (rData.lowest_price) {
+            item.val = Math.round(rData.lowest_price * 100) / 100;
+            updated = true;
+          }
+        }
+      } catch (e) {}
+    }
+  }
+
+  // 2. TCG: TCGdex Open API (CORS-vriendelijk, kaartafbeelding + Cardmarket EUR trendprijs)
+  if (item.cat === 'tcg') {
+    try {
+      const cleanName = encodeURIComponent(item.title.replace(/\(.*?\)/g, '').trim());
+      const res = await fetch(`https://api.tcgdex.net/v2/en/cards?name=${cleanName}`);
+      const list = await res.json();
+      if (Array.isArray(list) && list.length > 0) {
+        // Kies bij voorkeur een kaart met afbeelding
+        const match = list.find(c => c.image) || list[0];
+        if (!item.img && match.image) {
+          item.img = `${match.image}/high.webp`;
+          updated = true;
+        }
+        // Haal gedetailleerde Cardmarket prijs op voor ungraded/live items
+        if (match.id && (forcePrice || item.livePrice)) {
+          const dRes = await fetch(`https://api.tcgdex.net/v2/en/cards/${match.id}`);
+          const dData = await dRes.json();
+          const cmPrice = dData.pricing?.cardmarket?.trend || dData.pricing?.cardmarket?.avg;
+          if (cmPrice && cmPrice > 0) {
+            item.val = Math.round(cmPrice * 100) / 100;
+            updated = true;
+          }
+        }
+      }
+    } catch (e) {}
+  }
+
+  return updated;
+}
+
+async function syncAllVisibleItems(forcePrice = false) {
+  showToast('Bezig met ophalen van hoezen & live prijzen...');
+  let count = 0;
+  for (const item of ITEMS) {
+    const changed = await fetchItemArtAndPrice(item, forcePrice);
+    if (changed) count++;
+  }
+  saveItems();
+  renderVault();
+  showToast(count > 0 ? `Klaar! ${count} items bijgewerkt.` : 'Alles is up-to-date!');
+}
+
+// ==========================================
+// RENDER KIOSK
+// ==========================================
 function getFilteredItems() {
   return ITEMS.filter(item => {
     const matchCat = ACTIVE_CAT === 'all' || item.cat === ACTIVE_CAT;
@@ -112,9 +185,9 @@ function getFilteredItems() {
 
 function renderVault() {
   const list = getFilteredItems();
-  const totalVal = list.reduce((sum, it) => sum + (Number(it.val) || 0), 0);
+  const totalVal = list.reduce((sum, it) => sum + ((Number(it.val) || 0) * (Number(it.qty) || 1)), 0);
   document.getElementById('totalCount').textContent = list.length;
-  document.getElementById('totalValue').textContent = totalVal > 0 ? `€${totalVal.toLocaleString('nl-BE')}` : '—';
+  document.getElementById('totalValue').textContent = totalVal > 0 ? `€${totalVal.toLocaleString('nl-BE', { minimumFractionDigits: 0, maximumFractionDigits: 2 })}` : '—';
 
   const grid = document.getElementById('vaultGrid');
   grid.innerHTML = list.map(item => `
@@ -155,6 +228,8 @@ document.getElementById('searchInput').oninput = (e) => {
   renderVault();
 };
 
+document.getElementById('btnSyncLive').onclick = () => syncAllVisibleItems(false);
+
 document.getElementById('btnRandomPick').onclick = () => {
   const pool = getFilteredItems();
   if (!pool.length) return;
@@ -177,6 +252,7 @@ document.getElementById('btnRandomPick').onclick = () => {
   `;
 };
 
+// Detail & Bewerken Modal (direct prijs/waarde invullen)
 window.openDetailModal = function(id) {
   const item = ITEMS.find(x => x.id === id);
   if (!item) return;
@@ -200,15 +276,40 @@ window.openDetailModal = function(id) {
     <div class="muted" style="text-align:center;font-size:13px;margin-top:4px">${item.sub || ''}</div>
     <div class="detail-meta">
       <div>📍 <b>Opslaglocatie:</b> ${item.loc || 'Niet opgegeven'}</div>
-      <div>💶 <b>Waarde:</b> ${Number(item.val) > 0 ? '€' + item.val : 'Nog niet ingevuld'}</div>
+      <div style="display:flex;align-items:center;gap:8px">
+        <span>💶 <b>Waarde (€):</b></span>
+        <input id="editValInp" type="number" step="0.01" value="${item.val || 0}" style="width:110px;padding:5px 8px">
+        <button class="btn-glass" style="padding:5px 10px" onclick="updateItemPrice('${item.id}')">Opslaan</button>
+      </div>
       ${item.note ? `<div>📝 <b>Notitie:</b> ${item.note}</div>` : ''}
     </div>
-    <div style="display:flex;justify-content:space-between;gap:8px;margin-top:14px">
+    <div style="display:flex;justify-content:space-between;gap:8px;margin-top:14px;flex-wrap:wrap">
       <button style="color:#f87171;border-color:rgba(248,113,113,.35)" onclick="deleteItem('${item.id}')">🗑️ Verwijderen</button>
+      <button class="btn-glass" onclick="refreshSingleItem('${item.id}')">🔄 Zoek hoes/prijs</button>
       <button class="btn-gold" onclick="document.getElementById('detailModal').style.display='none'">Sluiten</button>
     </div>
   `;
   document.getElementById('detailModal').style.display = 'flex';
+};
+
+window.updateItemPrice = function(id) {
+  const item = ITEMS.find(x => x.id === id);
+  if (!item) return;
+  item.val = parseFloat(document.getElementById('editValInp').value) || 0;
+  saveItems();
+  renderVault();
+  showToast('Waarde bijgewerkt!');
+};
+
+window.refreshSingleItem = async function(id) {
+  const item = ITEMS.find(x => x.id === id);
+  if (!item) return;
+  showToast('Ophalen...');
+  await fetchItemArtAndPrice(item, true);
+  saveItems();
+  renderVault();
+  openDetailModal(id);
+  showToast('Bijgewerkt!');
 };
 
 window.deleteItem = function(id) {
@@ -220,47 +321,48 @@ window.deleteItem = function(id) {
 };
 
 document.getElementById('btnOpenAdd').onclick = () => document.getElementById('addModal').style.display = 'flex';
-document.getElementById('btnOpenTools').onclick = () => document.getElementById('toolsModal').style.display = 'flex';
+document.getElementById('btnOpenTools').onclick = () => {
+  document.getElementById('inpDiscogsToken').value = localStorage.getItem(TOKEN_KEY) || '';
+  document.getElementById('toolsModal').style.display = 'flex';
+};
 document.querySelectorAll('[data-close]').forEach(b => {
   b.onclick = () => document.getElementById(b.dataset.close).style.display = 'none';
 });
 
 document.getElementById('btnAutoCover').onclick = async () => {
-  const title = document.getElementById('inpTitle').value.trim();
-  const sub = document.getElementById('inpSub').value.trim();
-  if (!title) return showToast('Vul eerst een titel in');
-  showToast('Zoeken naar albumhoes...');
-  try {
-    const q = encodeURIComponent(`${title} ${sub}`);
-    const res = await fetch(`https://musicbrainz.org/ws/2/release-group/?query=${q}&fmt=json&limit=1`);
-    const data = await res.json();
-    const rg = data['release-groups']?.[0];
-    if (rg && rg.id) {
-      const coverUrl = `https://coverartarchive.org/release-group/${rg.id}/front-500.jpg`;
-      document.getElementById('inpImg').value = coverUrl;
-      showToast('Hoes gevonden en ingevuld!');
-    } else {
-      showToast('Geen hoes gevonden — voeg eventueel zelf een link toe');
-    }
-  } catch (e) {
-    showToast('Geen verbinding met Cover Art Archive');
-  }
+  const temp = {
+    cat: document.getElementById('inpCat').value,
+    title: document.getElementById('inpTitle').value.trim(),
+    sub: document.getElementById('inpSub').value.trim(),
+    val: 0, img: '', livePrice: true
+  };
+  if (!temp.title) return showToast('Vul eerst een titel in');
+  showToast('Zoeken naar afbeelding & prijs...');
+  await fetchItemArtAndPrice(temp, true);
+  if (temp.img) document.getElementById('inpImg').value = temp.img;
+  if (temp.val > 0) document.getElementById('inpVal').value = temp.val;
+  showToast(temp.img || temp.val ? 'Gegevens gevonden!' : 'Niets gevonden — vul handmatig in');
 };
 
-document.getElementById('btnSaveItem').onclick = () => {
+document.getElementById('btnSaveItem').onclick = async () => {
   const title = document.getElementById('inpTitle').value.trim();
   if (!title) return showToast('Geef een titel op');
-  ITEMS.unshift({
+  const badge = document.getElementById('inpBadge').value.trim();
+  const isGraded = /psa|bgs|cgc|ace/i.test(badge);
+  const newItem = {
     id: 'it_' + Date.now(),
     cat: document.getElementById('inpCat').value,
     title,
     sub: document.getElementById('inpSub').value.trim(),
-    badge: document.getElementById('inpBadge').value.trim(),
+    badge,
     val: parseFloat(document.getElementById('inpVal').value) || 0,
     loc: document.getElementById('inpLoc').value.trim() || 'Collectie',
     img: document.getElementById('inpImg').value.trim(),
-    note: document.getElementById('inpNote').value.trim()
-  });
+    note: document.getElementById('inpNote').value.trim(),
+    livePrice: !isGraded
+  };
+  if (!newItem.img) await fetchItemArtAndPrice(newItem, newItem.val === 0);
+  ITEMS.unshift(newItem);
   saveItems();
   renderVault();
   document.getElementById('addModal').style.display = 'none';
@@ -268,44 +370,143 @@ document.getElementById('btnSaveItem').onclick = () => {
   showToast('Toegevoegd aan De Wolf Vault!');
 };
 
-document.getElementById('discogsFile').onchange = (e) => {
+// ==========================================
+// SLIMME JSON & CSV IMPORT (COLLECTR + DISCOGS + BACKUP)
+// ==========================================
+function parseCsvLine(line) {
+  const out = [];
+  let cur = '', inQ = false;
+  for (let i = 0; i < line.length; i++) {
+    const ch = line[i];
+    if (ch === '"') inQ = !inQ;
+    else if (ch === ',' && !inQ) { out.push(cur.trim()); cur = ''; }
+    else cur += ch;
+  }
+  out.push(cur.trim());
+  return out;
+}
+
+document.getElementById('smartImportFile').onchange = (e) => {
   const file = e.target.files[0];
   if (!file) return;
   const reader = new FileReader();
-  reader.onload = (ev) => {
-    const lines = ev.target.result.split(/\r?\n/).filter(Boolean);
-    if (lines.length < 2) return;
-    const headers = lines[0].split(',').map(h => h.replace(/"/g, '').trim().toLowerCase());
-    const idxArtist = headers.findIndex(h => h.includes('artist'));
-    const idxTitle = headers.findIndex(h => h.includes('title'));
-    const idxFormat = headers.findIndex(h => h.includes('format'));
-    const idxYear = headers.findIndex(h => h.includes('released'));
-
+  reader.onload = async (ev) => {
+    const text = ev.target.result.trim();
     let added = 0;
-    for (let i = 1; i < lines.length; i++) {
-      const cols = lines[i].match(/(".*?"|[^",\s]+)(?=\s*,|\s*$)/g)?.map(c => c.replace(/^"|"$/g, '')) || lines[i].split(',');
-      const title = cols[idxTitle] || '';
-      const artist = cols[idxArtist] || '';
-      if (!title) continue;
-      ITEMS.unshift({
-        id: 'dg_' + Date.now() + '_' + i,
-        cat: 'vinyl',
-        title,
-        sub: `${artist}${cols[idxYear] ? ' • ' + cols[idxYear] : ''}`,
-        badge: cols[idxFormat] || 'Vinyl',
-        val: 0,
-        loc: 'Platenkast (Discogs)',
-        img: '',
-        note: 'Geïmporteerd vanuit Discogs'
-      });
-      added++;
+
+    // 1. JSON Import (Collectr JSON, Discogs JSON of eigen Vault Backup)
+    if (text.startsWith('[') || text.startsWith('{')) {
+      try {
+        let raw = JSON.parse(text);
+        if (!Array.isArray(raw)) {
+          raw = raw.items || raw.cards || raw.releases || raw.collection || raw.data || [];
+        }
+        raw.forEach((row, idx) => {
+          // Eigen Vault backup herkennen
+          if (row.cat && row.title && row.id) {
+            ITEMS.unshift({ ...row, id: 'imp_' + Date.now() + '_' + idx });
+            added++;
+            return;
+          }
+          // Collectr JSON velden
+          const name = row.productName || row.cardName || row.name || row.title || row.basic_information?.title;
+          if (!name) return;
+          const isVinyl = !!(row.basic_information || row.artists || row.artist);
+          const sub = isVinyl
+            ? (row.basic_information?.artists?.map(a => a.name).join(', ') || row.artist || '')
+            : (row.setName || row.set || row.categoryName || 'TCG Collectr');
+          const grade = row.grade || row.condition || (isVinyl ? 'Vinyl' : 'Raw');
+          const price = parseFloat(String(row.marketPrice || row.price || row.value || 0).replace(/[^0-9.,]/g, '').replace(',', '.')) || 0;
+          const img = row.imageUrl || row.image || row.basic_information?.cover_image || '';
+
+          ITEMS.unshift({
+            id: 'json_' + Date.now() + '_' + idx,
+            cat: isVinyl ? 'vinyl' : 'tcg',
+            title: name,
+            sub,
+            badge: String(grade),
+            val: price,
+            loc: isVinyl ? 'Platenkast (Discogs)' : 'Collectr Portfolio',
+            img,
+            note: 'Geïmporteerd via JSON',
+            livePrice: !/psa|bgs|cgc/i.test(String(grade))
+          });
+          added++;
+        });
+      } catch (err) {
+        return showToast('Ongeldig JSON-bestand');
+      }
+    } else {
+      // 2. CSV Import (Collectr CSV of Discogs CSV)
+      const lines = text.split(/\r?\n/).filter(Boolean);
+      if (lines.length < 2) return showToast('Leeg CSV-bestand');
+      const headers = parseCsvLine(lines[0]).map(h => h.toLowerCase());
+      const isCollectr = headers.some(h => h.includes('product name') || h.includes('set') || h.includes('grade'));
+
+      for (let i = 1; i < lines.length; i++) {
+        const cols = parseCsvLine(lines[i]);
+        if (isCollectr) {
+          const iName = headers.findIndex(h => h.includes('product name') || h === 'name');
+          const iSet = headers.findIndex(h => h === 'set' || h.includes('set name'));
+          const iGrade = headers.findIndex(h => h.includes('grade') || h.includes('condition'));
+          const iVal = headers.findIndex(h => h.includes('market') || h.includes('price') || h.includes('value'));
+          const title = cols[iName] || '';
+          if (!title) continue;
+          const badge = cols[iGrade] || 'TCG';
+          const val = parseFloat((cols[iVal] || '0').replace(/[^0-9.,]/g, '').replace(',', '.')) || 0;
+          ITEMS.unshift({
+            id: 'col_' + Date.now() + '_' + i,
+            cat: 'tcg',
+            title,
+            sub: cols[iSet] || 'Collectr',
+            badge,
+            val,
+            loc: 'Curver-box / Collectr',
+            img: '',
+            note: 'Geïmporteerd uit Collectr CSV',
+            livePrice: !/psa|bgs|cgc/i.test(badge)
+          });
+          added++;
+        } else {
+          // Discogs CSV
+          const iArtist = headers.findIndex(h => h.includes('artist'));
+          const iTitle = headers.findIndex(h => h.includes('title'));
+          const iFormat = headers.findIndex(h => h.includes('format'));
+          const iYear = headers.findIndex(h => h.includes('released'));
+          const title = cols[iTitle] || '';
+          if (!title) continue;
+          ITEMS.unshift({
+            id: 'dg_' + Date.now() + '_' + i,
+            cat: 'vinyl',
+            title,
+            sub: `${cols[iArtist] || ''}${cols[iYear] ? ' • ' + cols[iYear] : ''}`,
+            badge: cols[iFormat] || 'Vinyl',
+            val: 0,
+            loc: 'Platenkast (Discogs)',
+            img: '',
+            note: 'Geïmporteerd uit Discogs CSV',
+            livePrice: true
+          });
+          added++;
+        }
+      }
     }
+
     saveItems();
     renderVault();
     document.getElementById('toolsModal').style.display = 'none';
-    showToast(`${added} platen uit Discogs geïmporteerd!`);
+    showToast(`${added} items geïmporteerd! Hoezen worden opgehaald...`);
+    syncAllVisibleItems(false);
   };
   reader.readAsText(file);
+};
+
+document.getElementById('btnSaveToken').onclick = () => {
+  const tok = document.getElementById('inpDiscogsToken').value.trim();
+  if (tok) localStorage.setItem(TOKEN_KEY, tok);
+  else localStorage.removeItem(TOKEN_KEY);
+  document.getElementById('toolsModal').style.display = 'none';
+  syncAllVisibleItems(true);
 };
 
 document.getElementById('btnExportJson').onclick = () => {
@@ -316,25 +517,16 @@ document.getElementById('btnExportJson').onclick = () => {
   a.click();
 };
 
-document.getElementById('importJsonFile').onchange = (e) => {
-  const file = e.target.files[0];
-  if (!file) return;
-  const reader = new FileReader();
-  reader.onload = (ev) => {
-    try {
-      const parsed = JSON.parse(ev.target.result);
-      if (Array.isArray(parsed)) {
-        ITEMS = parsed;
-        saveItems();
-        renderVault();
-        document.getElementById('toolsModal').style.display = 'none';
-        showToast('Backup succesvol hersteld!');
-      }
-    } catch (err) {
-      showToast('Ongeldig backup-bestand');
-    }
-  };
-  reader.readAsText(file);
+document.getElementById('btnResetStarter').onclick = () => {
+  ITEMS = [...STARTER_VAULT];
+  saveItems();
+  renderVault();
+  syncAllVisibleItems(false);
+  document.getElementById('toolsModal').style.display = 'none';
 };
 
+// Init: render meteen en haal ontbrekende hoezen automatisch op
 renderVault();
+if (ITEMS.some(it => !it.img && (it.cat === 'vinyl' || it.cat === 'tcg'))) {
+  syncAllVisibleItems(false);
+}
