@@ -7,7 +7,7 @@
   <meta name="theme-color" content="#090b0f">
   <link rel="manifest" href="manifest.json">
   <link rel="icon" type="image/jpeg" href="icon.jpg">
-  <link rel="stylesheet" href="style.css?v=2">
+  <link rel="stylesheet" href="style.css?v=5">
 </head>
 <body>
   <header class="vault-header">
@@ -33,14 +33,22 @@
       <div class="filter-bar">
         <button class="pill active" data-cat="all">Alles</button>
         <button class="pill" data-cat="vinyl">💿 Vinyl</button>
-        <button class="pill" data-cat="tcg">✨ Graded &amp; Sealed TCG</button>
+        <button class="pill" data-cat="tcg">✨ TCG Collectie</button>
         <button class="pill" data-cat="retro">🕹️ Retro &amp; Arcade</button>
+      </div>
+
+      <!-- SUBFILTER VOOR TCG (Pokémon / Yu-Gi-Oh! / MTG) -->
+      <div id="tcgSubBar" class="sub-filter-bar" style="display:none">
+        <button class="sub-pill active" data-subcat="all">Alle TCG</button>
+        <button class="sub-pill" data-subcat="pokemon">⚡ Pokémon</button>
+        <button class="sub-pill" data-subcat="yugioh">🐉 Yu-Gi-Oh!</button>
+        <button class="sub-pill" data-subcat="mtg">🧙‍♂️ Magic (MTG)</button>
       </div>
 
       <div class="action-bar">
         <div class="search-wrap">
           <span>🔍</span>
-          <input id="searchInput" type="search" placeholder="Zoek op artiest, kaart, game of locatie...">
+          <input id="searchInput" type="search" placeholder="Zoek op artiest, kaart, set, game of locatie...">
         </div>
         <button id="btnSyncLive" class="btn-glass" title="Haal live afbeeldingen en prijzen op">🔄 Live Sync</button>
         <button id="btnRandomPick" class="btn-gold">🎲 Kies voor vanavond</button>
@@ -71,32 +79,34 @@
         <label>Categorie
           <select id="inpCat">
             <option value="vinyl">💿 Vinyl Plaat</option>
-            <option value="tcg">✨ Graded / Sealed TCG</option>
+            <option value="pokemon">⚡ TCG – Pokémon</option>
+            <option value="yugioh">🐉 TCG – Yu-Gi-Oh!</option>
+            <option value="mtg">🧙‍♂️ TCG – Magic: The Gathering</option>
             <option value="retro">🕹️ Retro Game / Hardware</option>
           </select>
         </label>
-        <label>Titel / Kaart / Game
-          <input id="inpTitle" type="text" placeholder="bv. Favourite Worst Nightmare of Charizard">
+        <label>Titel / Kaartnaam / Game
+          <input id="inpTitle" type="text" placeholder="bv. Rayquaza Gold Star, Cyber End Dragon of Valgavoth">
         </label>
-        <label>Artiest / Set / Systeem
-          <input id="inpSub" type="text" placeholder="bv. Arctic Monkeys / Base Set">
+        <label>Artiest / Setnaam / Systeem
+          <input id="inpSub" type="text" placeholder="bv. EX Deoxys / Cybernetic Revolution / Duskmourn">
         </label>
         <div class="form-row-2">
           <label>Badge / Grade / Staat
-            <input id="inpBadge" type="text" placeholder="bv. LP • Mint / PSA 10 / CIB">
+            <input id="inpBadge" type="text" placeholder="bv. PSA 10 / Ultimate / Foil">
           </label>
           <label>Waarde (€)
             <input id="inpVal" type="number" step="0.01" placeholder="35">
           </label>
         </div>
         <label>Opslaglocatie in huis
-          <input id="inpLoc" type="text" placeholder="bv. Platenkast woonkamer / Curver-box">
+          <input id="inpLoc" type="text" placeholder="bv. Curver-box archiefkast / Commander deck">
         </label>
         <label>Afbeelding URL (laat leeg om automatisch te zoeken)
           <input id="inpImg" type="url" placeholder="https://...">
         </label>
         <label>Persoonlijke notitie
-          <input id="inpNote" type="text" placeholder="bv. Klinkt heerlijk op de Audio-Technica">
+          <input id="inpNote" type="text" placeholder="bv. 1st Edition / Commander deck">
         </label>
       </div>
       <div class="modal-actions">
@@ -115,7 +125,7 @@
       </div>
 
       <p class="muted" style="font-size:13px;line-height:1.45;margin-top:0">
-        Importeer direct een <b>.json</b> of <b>.csv</b> export uit <b>Collectr</b> (TCG) of <b>Discogs</b> (Vinyl). De app herkent het formaat automatisch.
+        Importeer direct een <b>.json</b> of <b>.csv</b> export uit <b>Collectr</b> (Pokémon, Yu-Gi-Oh! &amp; MTG) of <b>Discogs</b> (Vinyl).
       </p>
 
       <div class="tool-block">
@@ -126,8 +136,8 @@
       </div>
 
       <div class="form-grid" style="margin-top:14px;padding-top:14px;border-top:1px solid rgba(255,255,255,.08)">
-        <label>Optioneel: Discogs Personal Access Token (voor live Vinyl mediaanprijzen in €)
-          <input id="inpDiscogsToken" type="password" placeholder="Plak je gratis Discogs token (Settings → Developers)">
+        <label>Optioneel: Discogs Personal Access Token (voor live Vinyl prijzen in €)
+          <input id="inpDiscogsToken" type="password" placeholder="Plak je Discogs token">
         </label>
         <button id="btnSaveToken" class="btn-glass">🔑 Token opslaan &amp; prijzen verversen</button>
       </div>
@@ -140,7 +150,7 @@
   </div>
 
   <div id="toast" class="toast"></div>
-  <script src="script.js?v=4" defer></script>
+  <script src="script.js?v=5" defer></script>
   <script>
     if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js');
   </script>
