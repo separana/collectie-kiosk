@@ -20,29 +20,34 @@ const STARTER_VAULT = [
     img: '', note: 'Oneindige loop van psych-rock.', livePrice: true
   },
   {
-    id: 't1', cat: 'tcg', title: 'Rayquaza Gold Star', sub: 'EX Deoxys',
+    id: 't1', cat: 'pokemon', title: 'Rayquaza Gold Star', sub: 'EX Deoxys',
     badge: 'PSA 10 GEM MINT', val: 0, loc: 'Curver-box archiefkast',
     img: '', note: 'Kroonjuweel van de collectie (Graded PSA 10).', livePrice: false
   },
   {
-    id: 't2', cat: 'tcg', title: 'Torchic Gold Star', sub: 'EX Team Rocket Returns',
+    id: 't2', cat: 'pokemon', title: 'Torchic Gold Star', sub: 'EX Team Rocket Returns',
     badge: 'PSA 10 GEM MINT', val: 0, loc: 'Curver-box archiefkast',
     img: '', note: 'Top-tier Gold Star slab (Graded PSA 10).', livePrice: false
   },
   {
-    id: 't3', cat: 'tcg', title: 'Shining Charizard', sub: 'Neo Destiny',
+    id: 't3', cat: 'pokemon', title: 'Shining Charizard', sub: 'Neo Destiny',
     badge: '1st Ed • PSA 10', val: 0, loc: 'Curver-box archiefkast',
     img: '', note: '1st Edition Neo Destiny PSA 10.', livePrice: false
   },
   {
-    id: 't4', cat: 'tcg', title: 'Shining Mew', sub: 'Shining Legends',
+    id: 't4', cat: 'pokemon', title: 'Shining Mew', sub: 'Shining Legends',
     badge: 'PSA 10 GEM MINT', val: 0, loc: 'Curver-box archiefkast',
     img: '', note: 'Holo texture komt prachtig uit in PSA 10.', livePrice: false
   },
   {
-    id: 't5', cat: 'tcg', title: 'Cyber End Dragon', sub: 'Cybernetic Revolution (Ultimate Rare)',
-    badge: 'PSA 6 • Yu-Gi-Oh!', val: 0, loc: 'Curver-box archiefkast',
+    id: 't5', cat: 'yugioh', title: 'Cyber End Dragon', sub: 'Cybernetic Revolution',
+    badge: 'PSA 6 • Ultimate Rare', val: 0, loc: 'Curver-box archiefkast',
     img: '', note: 'Klassieke GX Ultimate Rare.', livePrice: false
+  },
+  {
+    id: 't6', cat: 'mtg', title: 'Valgavoth, Harrower of Souls', sub: 'Duskmourn Commander',
+    badge: 'Commander • Foil', val: 0, loc: 'Endless Punishment Deck',
+    img: '', note: 'Commander van Endless Punishment.', livePrice: true
   },
   {
     id: 'r1', cat: 'retro', title: 'Pokémon SoulSilver (CIB + Pokéwalker)', sub: 'Nintendo DS',
@@ -66,10 +71,13 @@ const STARTER_VAULT = [
   }
 ];
 
-const STORAGE_KEY = 'de-wolf-vault-v2';
+const STORAGE_KEY = 'de-wolf-vault-v3';
 const TOKEN_KEY = 'de-wolf-discogs-token';
+const TCG_CATS = ['pokemon', 'yugioh', 'mtg', 'tcg'];
+
 let ITEMS = JSON.parse(localStorage.getItem(STORAGE_KEY) || 'null') || [...STARTER_VAULT];
 let ACTIVE_CAT = 'all';
+let ACTIVE_SUBCAT = 'all';
 let SEARCH_QUERY = '';
 
 function saveItems() {
@@ -85,17 +93,27 @@ function showToast(msg) {
 
 function catIcon(cat) {
   if (cat === 'vinyl') return '💿';
+  if (cat === 'pokemon') return '⚡';
+  if (cat === 'yugioh') return '🐉';
+  if (cat === 'mtg') return '🧙‍♂️';
   if (cat === 'tcg') return '✨';
   return '🕹️';
 }
 
+function detectTcgType(title, sub, badge) {
+  const hay = `${title} ${sub} ${badge}`.toLowerCase();
+  if (/yu-gi-oh|yugioh|cyber end|blue-eyes|dark magician|crv-|lob-|mrd-|sdk-|sdy-/i.test(hay)) return 'yugioh';
+  if (/magic|mtg|commander|planeswalker|valgavoth|elvish|duskmourn|ixalan|modern horizons|secret lair/i.test(hay)) return 'mtg';
+  return 'pokemon';
+}
+
 // ==========================================
-// LIVE AFBEELDINGEN & PRIJZEN OPHALEN
+// GESPECIALISEERDE AFBEELDING & PRIJS ZOEKERS
 // ==========================================
 async function fetchItemArtAndPrice(item, forcePrice = false) {
   let updated = false;
 
-  // 1. VINYL: iTunes API (600x600 hoes) + optionele Discogs API prijs (via release_id of zoekopdracht)
+  // 1. VINYL (iTunes + Discogs)
   if (item.cat === 'vinyl') {
     if (!item.img) {
       try {
@@ -136,77 +154,119 @@ async function fetchItemArtAndPrice(item, forcePrice = false) {
         }
       } catch (e) {}
     }
+    return updated;
   }
 
-  // 2. TCG: Pokémon (TCGdex + PokemonTCG.io fallback) & Yu-Gi-Oh! (YGOPRODeck)
-  if (item.cat === 'tcg') {
-    const isYugioh = /yu-gi-oh|cyber|dragon|crv-|lob-|mrd-/i.test(`${item.title} ${item.sub} ${item.badge}`);
-    const cleanTitle = item.title.replace(/\(.*?\)/g, '').trim();
+  // Bepaal sub-soort voor oudere 'tcg' items
+  const tcgGame = item.cat === 'tcg' ? detectTcgType(item.title, item.sub, item.badge) : item.cat;
+  const cleanTitle = item.title
+    .replace(/\(.*?\)/g, '')
+    .replace(/1st edition|shadowless|holo|reverse holo|ultimate rare|secret rare|ultra rare|full art/gi, '')
+    .trim();
 
-    if (isYugioh) {
-      try {
-        const yRes = await fetch(`https://db.ygoprodeck.com/api/v7/cardinfo.php?fname=${encodeURIComponent(cleanTitle)}`);
-        const yData = await yRes.json();
-        const card = yData.data?.[0];
-        if (card) {
-          if (!item.img && card.card_images?.[0]?.image_url) {
-            item.img = card.card_images[0].image_url;
+  // 2. POKÉMON (TCGdex met set-vergelijking + PokemonTCG.io fallback)
+  if (tcgGame === 'pokemon') {
+    const pokeQuery = cleanTitle.replace(/gold star/i, '☆').trim();
+    const setTarget = (item.sub || '').toLowerCase().trim();
+
+    try {
+      const res = await fetch(`https://api.tcgdex.net/v2/en/cards?name=${encodeURIComponent(pokeQuery)}`);
+      const list = await res.json();
+      if (Array.isArray(list) && list.length > 0) {
+        const candidates = list.filter(c => c.image);
+        let bestCard = null;
+
+        // Controleer tot 6 kandidaten op overeenkomende setnaam
+        for (const cand of candidates.slice(0, 6)) {
+          const dRes = await fetch(`https://api.tcgdex.net/v2/en/cards/${cand.id}`);
+          const dData = await dRes.json();
+          const apiSet = (dData.set?.name || '').toLowerCase();
+          if (!bestCard) bestCard = dData;
+          if (setTarget && apiSet && (apiSet.includes(setTarget) || setTarget.includes(apiSet))) {
+            bestCard = dData;
+            break;
+          }
+        }
+
+        if (bestCard) {
+          if (!item.img && bestCard.image) {
+            item.img = `${bestCard.image}/high.webp`;
             updated = true;
           }
-          const cm = parseFloat(card.card_prices?.[0]?.cardmarket_price || 0);
-          if (cm > 0 && (forcePrice || item.livePrice)) {
-            item.val = cm;
+          const cmPrice = bestCard.pricing?.cardmarket?.trend || bestCard.pricing?.cardmarket?.avg;
+          if (cmPrice && cmPrice > 0 && (forcePrice || item.livePrice)) {
+            item.val = Math.round(cmPrice * 100) / 100;
             updated = true;
           }
         }
-      } catch (e) {}
-    } else {
-      // Pokémon: vervang 'Gold Star' door het officiële '☆' symbool voor exacte matches
-      const pokeQuery = cleanTitle.replace(/gold star/i, '☆').trim();
-      try {
-        const res = await fetch(`https://api.tcgdex.net/v2/en/cards?name=${encodeURIComponent(pokeQuery)}`);
-        const list = await res.json();
-        if (Array.isArray(list) && list.length > 0) {
-          const subLow = (item.sub || '').toLowerCase();
-          const match = list.find(c => c.image && subLow && c.id.toLowerCase().includes(subLow.slice(0, 4)))
-                     || list.find(c => c.image)
-                     || list[0];
-          if (match.id) {
-            const dRes = await fetch(`https://api.tcgdex.net/v2/en/cards/${match.id}`);
-            const dData = await dRes.json();
-            if (!item.img && dData.image) {
-              item.img = `${dData.image}/high.webp`;
-              updated = true;
-            }
-            const cmPrice = dData.pricing?.cardmarket?.trend || dData.pricing?.cardmarket?.avg;
-            if (cmPrice && cmPrice > 0 && (forcePrice || item.livePrice)) {
-              item.val = Math.round(cmPrice * 100) / 100;
-              updated = true;
-            }
-          }
-        }
-      } catch (e) {}
-
-      // Fallback naar PokemonTCG.io API als TCGdex nog geen afbeelding vond
-      if (!item.img) {
-        try {
-          const pRes = await fetch(`https://api.pokemontcg.io/v2/cards?q=name:"${encodeURIComponent(pokeQuery)}"&pageSize=1`);
-          const pData = await pRes.json();
-          const pCard = pData.data?.[0];
-          if (pCard?.images?.large || pCard?.images?.small) {
-            item.img = pCard.images.large || pCard.images.small;
-            updated = true;
-          }
-        } catch (e) {}
       }
+    } catch (e) {}
+
+    // Fallback naar PokemonTCG.io (inclusief setnaam in query)
+    if (!item.img) {
+      try {
+        const setQuery = setTarget ? ` set.name:"${setTarget}"` : '';
+        const q = encodeURIComponent(`name:"${pokeQuery}"${setQuery}`);
+        const pRes = await fetch(`https://api.pokemontcg.io/v2/cards?q=${q}&pageSize=1`);
+        const pData = await pRes.json();
+        const pCard = pData.data?.[0];
+        if (pCard?.images?.large || pCard?.images?.small) {
+          item.img = pCard.images.large || pCard.images.small;
+          updated = true;
+        }
+      } catch (e) {}
     }
+  }
+
+  // 3. YU-GI-OH! (YGOPRODeck exacte + fuzzy search)
+  if (tcgGame === 'yugioh') {
+    try {
+      let yRes = await fetch(`https://db.ygoprodeck.com/api/v7/cardinfo.php?name=${encodeURIComponent(cleanTitle)}`);
+      let yData = await yRes.json();
+      if (!yData.data) {
+        yRes = await fetch(`https://db.ygoprodeck.com/api/v7/cardinfo.php?fname=${encodeURIComponent(cleanTitle)}`);
+        yData = await yRes.json();
+      }
+      const card = yData.data?.[0];
+      if (card) {
+        if (!item.img && card.card_images?.[0]?.image_url) {
+          item.img = card.card_images[0].image_url;
+          updated = true;
+        }
+        const cm = parseFloat(card.card_prices?.[0]?.cardmarket_price || 0);
+        if (cm > 0 && (forcePrice || item.livePrice)) {
+          item.val = cm;
+          updated = true;
+        }
+      }
+    } catch (e) {}
+  }
+
+  // 4. MAGIC: THE GATHERING (Scryfall API — haarscherp + Cardmarket EUR)
+  if (tcgGame === 'mtg') {
+    try {
+      const sRes = await fetch(`https://api.scryfall.com/cards/named?fuzzy=${encodeURIComponent(cleanTitle)}`);
+      const card = await sRes.json();
+      if (card && card.object === 'card') {
+        const imgUrl = card.image_uris?.normal || card.card_faces?.[0]?.image_uris?.normal;
+        if (!item.img && imgUrl) {
+          item.img = imgUrl;
+          updated = true;
+        }
+        const eur = parseFloat(card.prices?.eur_foil || card.prices?.eur || 0);
+        if (eur > 0 && (forcePrice || item.livePrice)) {
+          item.val = eur;
+          updated = true;
+        }
+      }
+    } catch (e) {}
   }
 
   return updated;
 }
 
 async function syncAllVisibleItems(forcePrice = false) {
-  showToast('Bezig met ophalen van hoezen & live prijzen...');
+  showToast('Bezig met ophalen van kaarten, hoezen & live prijzen...');
   let count = 0;
   for (const item of ITEMS) {
     const changed = await fetchItemArtAndPrice(item, forcePrice);
@@ -222,7 +282,22 @@ async function syncAllVisibleItems(forcePrice = false) {
 // ==========================================
 function getFilteredItems() {
   return ITEMS.filter(item => {
-    const matchCat = ACTIVE_CAT === 'all' || item.cat === ACTIVE_CAT;
+    const isItemTcg = TCG_CATS.includes(item.cat);
+    let matchCat = false;
+
+    if (ACTIVE_CAT === 'all') {
+      matchCat = true;
+    } else if (ACTIVE_CAT === 'tcg') {
+      if (!isItemTcg) matchCat = false;
+      else if (ACTIVE_SUBCAT === 'all') matchCat = true;
+      else {
+        const effectiveType = item.cat === 'tcg' ? detectTcgType(item.title, item.sub, item.badge) : item.cat;
+        matchCat = effectiveType === ACTIVE_SUBCAT;
+      }
+    } else {
+      matchCat = item.cat === ACTIVE_CAT;
+    }
+
     const hay = `${item.title} ${item.sub} ${item.badge} ${item.loc} ${item.note}`.toLowerCase();
     const matchSearch = !SEARCH_QUERY || hay.includes(SEARCH_QUERY);
     return matchCat && matchSearch;
@@ -236,35 +311,49 @@ function renderVault() {
   document.getElementById('totalValue').textContent = totalVal > 0 ? `€${totalVal.toLocaleString('nl-BE', { minimumFractionDigits: 0, maximumFractionDigits: 2 })}` : '—';
 
   const grid = document.getElementById('vaultGrid');
-  grid.innerHTML = list.map(item => `
-    <article class="kiosk-card ${item.cat}" data-id="${item.id}">
-      <div class="art-box">
-        ${item.img
-          ? `<img src="${item.img}" alt="${item.title}" loading="lazy" onerror="this.style.display='none';this.nextElementSibling.style.display='block'">
-             <div class="art-fallback" style="display:none">${catIcon(item.cat)}</div>`
-          : `<div class="art-fallback">${catIcon(item.cat)}</div>`
-        }
-        ${item.badge ? `<span class="badge-top">${item.badge}</span>` : ''}
-        ${Number(item.val) > 0 ? `<span class="badge-val">€${item.val}</span>` : ''}
-      </div>
-      <div class="card-body">
-        <div class="card-title">${item.title}</div>
-        <div class="card-sub">${item.sub || ''}</div>
-        <div class="card-loc">📍 ${item.loc || 'Collectie'}</div>
-      </div>
-    </article>
-  `).join('');
+  grid.innerHTML = list.map(item => {
+    const isTcg = TCG_CATS.includes(item.cat);
+    return `
+      <article class="kiosk-card ${isTcg ? 'tcg' : item.cat}" data-id="${item.id}">
+        <div class="art-box ${isTcg ? 'tcg-contain' : ''}">
+          ${item.img
+            ? `<img src="${item.img}" alt="${item.title}" loading="lazy" onerror="this.style.display='none';this.nextElementSibling.style.display='block'">
+               <div class="art-fallback" style="display:none">${catIcon(item.cat)}</div>`
+            : `<div class="art-fallback">${catIcon(item.cat)}</div>`
+          }
+          ${item.badge ? `<span class="badge-top">${item.badge}</span>` : ''}
+          ${Number(item.val) > 0 ? `<span class="badge-val">€${item.val}</span>` : ''}
+        </div>
+        <div class="card-body">
+          <div class="card-title">${item.title}</div>
+          <div class="card-sub">${item.sub || ''}</div>
+          <div class="card-loc">📍 ${item.loc || 'Collectie'}</div>
+        </div>
+      </article>
+    `;
+  }).join('');
 
   grid.querySelectorAll('.kiosk-card').forEach(card => {
     card.onclick = () => openDetailModal(card.dataset.id);
   });
 }
 
+// Hoofd-tabs
 document.querySelectorAll('.pill').forEach(btn => {
   btn.onclick = () => {
     ACTIVE_CAT = btn.dataset.cat;
     document.querySelectorAll('.pill').forEach(b => b.classList.toggle('active', b === btn));
+    document.getElementById('tcgSubBar').style.display = ACTIVE_CAT === 'tcg' ? 'flex' : 'none';
     document.getElementById('spotlightBox').style.display = 'none';
+    renderVault();
+  };
+});
+
+// TCG Sub-tabs (Pokémon / Yu-Gi-Oh! / MTG)
+document.querySelectorAll('.sub-pill').forEach(btn => {
+  btn.onclick = () => {
+    ACTIVE_SUBCAT = btn.dataset.subcat;
+    document.querySelectorAll('.sub-pill').forEach(b => b.classList.toggle('active', b === btn));
     renderVault();
   };
 });
@@ -287,7 +376,7 @@ document.getElementById('btnRandomPick').onclick = () => {
   box.style.display = 'flex';
   box.innerHTML = `
     <div style="width:86px;height:86px;border-radius:14px;overflow:hidden;background:#182030;display:flex;align-items:center;justify-content:center;font-size:36px;flex-shrink:0">
-      ${pick.img ? `<img src="${pick.img}" style="width:100%;height:100%;object-fit:cover">` : catIcon(pick.cat)}
+      ${pick.img ? `<img src="${pick.img}" style="width:100%;height:100%;object-fit:contain">` : catIcon(pick.cat)}
     </div>
     <div style="flex:1;min-width:190px">
       <div class="eyebrow">✨ VANAVOND AAN DE BEURT</div>
@@ -298,17 +387,19 @@ document.getElementById('btnRandomPick').onclick = () => {
   `;
 };
 
+// Detail Modal (inclusief categorie-wissel en afbeelding reset)
 window.openDetailModal = function(id) {
   const item = ITEMS.find(x => x.id === id);
   if (!item) return;
 
+  const isTcg = TCG_CATS.includes(item.cat);
   const visualHtml = item.cat === 'vinyl'
     ? `<div class="vinyl-stage">
          <div class="sleeve-cover">${item.img ? `<img src="${item.img}">` : '💿'}</div>
          <div class="vinyl-disc"></div>
        </div>`
-    : `<div class="sleeve-cover" style="margin:6px auto 18px;width:190px;height:190px">
-         ${item.img ? `<img src="${item.img}">` : catIcon(item.cat)}
+    : `<div class="sleeve-cover" style="margin:6px auto 18px;width:200px;height:220px;background:#0b0f17">
+         ${item.img ? `<img src="${item.img}" style="object-fit:${isTcg ? 'contain' : 'cover'}">` : catIcon(item.cat)}
        </div>`;
 
   document.getElementById('detailContent').innerHTML = `
@@ -322,6 +413,16 @@ window.openDetailModal = function(id) {
     <div class="detail-meta">
       <div>📍 <b>Opslaglocatie:</b> ${item.loc || 'Niet opgegeven'}</div>
       <div style="display:flex;align-items:center;gap:8px">
+        <span>🏷️ <b>Type:</b></span>
+        <select id="editCatSel" style="padding:5px 8px" onchange="changeItemCat('${item.id}', this.value)">
+          <option value="vinyl" ${item.cat === 'vinyl' ? 'selected' : ''}>💿 Vinyl</option>
+          <option value="pokemon" ${item.cat === 'pokemon' ? 'selected' : ''}>⚡ Pokémon</option>
+          <option value="yugioh" ${item.cat === 'yugioh' ? 'selected' : ''}>🐉 Yu-Gi-Oh!</option>
+          <option value="mtg" ${item.cat === 'mtg' ? 'selected' : ''}>🧙‍♂️ Magic (MTG)</option>
+          <option value="retro" ${item.cat === 'retro' ? 'selected' : ''}>🕹️ Retro</option>
+        </select>
+      </div>
+      <div style="display:flex;align-items:center;gap:8px">
         <span>💶 <b>Waarde (€):</b></span>
         <input id="editValInp" type="number" step="0.01" value="${item.val || 0}" style="width:110px;padding:5px 8px">
         <button class="btn-glass" style="padding:5px 10px" onclick="updateItemPrice('${item.id}')">Opslaan</button>
@@ -330,11 +431,23 @@ window.openDetailModal = function(id) {
     </div>
     <div style="display:flex;justify-content:space-between;gap:8px;margin-top:14px;flex-wrap:wrap">
       <button style="color:#f87171;border-color:rgba(248,113,113,.35)" onclick="deleteItem('${item.id}')">🗑️ Verwijderen</button>
-      <button class="btn-glass" onclick="refreshSingleItem('${item.id}')">🔄 Zoek hoes/prijs</button>
+      <button class="btn-glass" onclick="refreshSingleItem('${item.id}')">🔄 Zoek nieuw beeld/prijs</button>
       <button class="btn-gold" onclick="document.getElementById('detailModal').style.display='none'">Sluiten</button>
     </div>
   `;
   document.getElementById('detailModal').style.display = 'flex';
+};
+
+window.changeItemCat = async function(id, newCat) {
+  const item = ITEMS.find(x => x.id === id);
+  if (!item) return;
+  item.cat = newCat;
+  item.img = '';
+  await fetchItemArtAndPrice(item, false);
+  saveItems();
+  renderVault();
+  openDetailModal(id);
+  showToast('Categorie & afbeelding bijgewerkt!');
 };
 
 window.updateItemPrice = function(id) {
@@ -349,7 +462,8 @@ window.updateItemPrice = function(id) {
 window.refreshSingleItem = async function(id) {
   const item = ITEMS.find(x => x.id === id);
   if (!item) return;
-  showToast('Ophalen...');
+  item.img = '';
+  showToast('Nieuw beeld & prijs ophalen...');
   await fetchItemArtAndPrice(item, true);
   saveItems();
   renderVault();
@@ -379,6 +493,7 @@ document.getElementById('btnAutoCover').onclick = async () => {
     cat: document.getElementById('inpCat').value,
     title: document.getElementById('inpTitle').value.trim(),
     sub: document.getElementById('inpSub').value.trim(),
+    badge: document.getElementById('inpBadge').value.trim(),
     val: 0, img: '', livePrice: true
   };
   if (!temp.title) return showToast('Vul eerst een titel in');
@@ -451,7 +566,6 @@ document.getElementById('smartImportFile').onchange = async (e) => {
 
     let added = 0;
 
-    // 1. JSON Import (Collectr JSON, Discogs JSON of eigen Vault Backup)
     if (text.startsWith('[') || text.startsWith('{')) {
       let raw = JSON.parse(text);
       if (!Array.isArray(raw)) {
@@ -472,10 +586,11 @@ document.getElementById('smartImportFile').onchange = async (e) => {
         const grade = row.grade || row.condition || (isVinyl ? 'Vinyl' : 'Raw');
         const price = parseFloat(String(row.marketPrice || row.price || row.value || 0).replace(/[^0-9.,]/g, '').replace(',', '.')) || 0;
         const img = row.imageUrl || row.image || row.basic_information?.cover_image || '';
+        const cat = isVinyl ? 'vinyl' : detectTcgType(name, sub, String(grade));
 
         ITEMS.unshift({
           id: 'json_' + Date.now() + '_' + idx,
-          cat: isVinyl ? 'vinyl' : 'tcg',
+          cat,
           title: name,
           sub,
           badge: String(grade),
@@ -488,7 +603,6 @@ document.getElementById('smartImportFile').onchange = async (e) => {
         added++;
       });
     } else {
-      // 2. CSV Import (Discogs CSV of Collectr CSV — ondersteunt , en ;)
       const lines = text.split(/\r?\n/).filter(l => l.trim().length > 0);
       if (lines.length < 2) {
         e.target.value = '';
@@ -511,14 +625,16 @@ document.getElementById('smartImportFile').onchange = async (e) => {
           const iVal = headers.findIndex(h => h.includes('market') || h.includes('price') || h.includes('value'));
           const title = cols[iName] || '';
           if (!title) continue;
+          const set = cols[iSet] || 'Collectr';
           const badge = cols[iGrade] || 'TCG';
           const val = parseFloat((cols[iVal] || '0').replace(/[^0-9.,]/g, '').replace(',', '.')) || 0;
+          const cat = detectTcgType(title, set, badge);
 
           ITEMS.unshift({
             id: 'col_' + Date.now() + '_' + i,
-            cat: 'tcg',
+            cat,
             title,
-            sub: cols[iSet] || 'Collectr',
+            sub: set,
             badge,
             val,
             loc: 'Curver-box / Collectr',
@@ -528,7 +644,6 @@ document.getElementById('smartImportFile').onchange = async (e) => {
           });
           added++;
         } else {
-          // Discogs CSV
           const iArtist = headers.findIndex(h => h === 'artist' || h.includes('artist'));
           const iTitle = headers.findIndex(h => h === 'title' || h.includes('title'));
           const iFormat = headers.findIndex(h => h === 'format' || h.includes('format'));
@@ -561,14 +676,12 @@ document.getElementById('smartImportFile').onchange = async (e) => {
     }
 
     e.target.value = '';
-    if (added === 0) {
-      return showToast('0 items herkend. Controleer het bestand.');
-    }
+    if (added === 0) return showToast('0 items herkend. Controleer het bestand.');
 
     saveItems();
     renderVault();
     document.getElementById('toolsModal').style.display = 'none';
-    showToast(`${added} items geïmporteerd! Hoezen worden opgehaald...`);
+    showToast(`${added} items geïmporteerd! Afbeeldingen worden opgehaald...`);
     syncAllVisibleItems(false);
   } catch (err) {
     e.target.value = '';
@@ -602,6 +715,6 @@ document.getElementById('btnResetStarter').onclick = () => {
 
 // Init
 renderVault();
-if (ITEMS.some(it => !it.img && (it.cat === 'vinyl' || it.cat === 'tcg'))) {
+if (ITEMS.some(it => !it.img && ['vinyl', 'pokemon', 'yugioh', 'mtg', 'tcg'].includes(it.cat))) {
   syncAllVisibleItems(false);
 }
