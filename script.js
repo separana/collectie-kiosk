@@ -95,11 +95,12 @@ function catIcon(cat) {
 async function fetchItemArtAndPrice(item, forcePrice = false) {
   let updated = false;
 
-  // 1. VINYL: iTunes API (betrouwbare 600x600 hoes) + optionele Discogs API prijs
+  // 1. VINYL: iTunes API (600x600 hoes) + optionele Discogs API prijs (via release_id of zoekopdracht)
   if (item.cat === 'vinyl') {
     if (!item.img) {
       try {
-        const term = encodeURIComponent(`${item.sub} ${item.title}`);
+        const cleanSub = (item.sub || '').split('•')[0].trim();
+        const term = encodeURIComponent(`${cleanSub} ${item.title}`);
         const res = await fetch(`https://itunes.apple.com/search?term=${term}&entity=album&limit=1`);
         const data = await res.json();
         const art = data.results?.[0]?.artworkUrl100;
@@ -113,10 +114,14 @@ async function fetchItemArtAndPrice(item, forcePrice = false) {
     const token = localStorage.getItem(TOKEN_KEY);
     if (token && (forcePrice || item.livePrice)) {
       try {
-        const q = encodeURIComponent(`${item.sub} - ${item.title}`);
-        const sRes = await fetch(`https://api.discogs.com/database/search?q=${q}&type=release&format=vinyl&per_page=1&token=${token}`);
-        const sData = await sRes.json();
-        const relId = sData.results?.[0]?.id;
+        let relId = item.discogsReleaseId;
+        if (!relId) {
+          const cleanSub = (item.sub || '').split('•')[0].trim();
+          const q = encodeURIComponent(`${cleanSub} - ${item.title}`);
+          const sRes = await fetch(`https://api.discogs.com/database/search?q=${q}&type=release&format=vinyl&per_page=1&token=${token}`);
+          const sData = await sRes.json();
+          relId = sData.results?.[0]?.id;
+        }
         if (relId) {
           const rRes = await fetch(`https://api.discogs.com/releases/${relId}?curr_abbr=EUR&token=${token}`);
           const rData = await rRes.json();
@@ -124,25 +129,27 @@ async function fetchItemArtAndPrice(item, forcePrice = false) {
             item.val = Math.round(rData.lowest_price * 100) / 100;
             updated = true;
           }
+          if (!item.img && rData.images?.[0]?.uri) {
+            item.img = rData.images[0].uri;
+            updated = true;
+          }
         }
       } catch (e) {}
     }
   }
 
-  // 2. TCG: TCGdex Open API (CORS-vriendelijk, kaartafbeelding + Cardmarket EUR trendprijs)
+  // 2. TCG: TCGdex Open API (kaartafbeelding + Cardmarket EUR trendprijs)
   if (item.cat === 'tcg') {
     try {
       const cleanName = encodeURIComponent(item.title.replace(/\(.*?\)/g, '').trim());
       const res = await fetch(`https://api.tcgdex.net/v2/en/cards?name=${cleanName}`);
       const list = await res.json();
       if (Array.isArray(list) && list.length > 0) {
-        // Kies bij voorkeur een kaart met afbeelding
         const match = list.find(c => c.image) || list[0];
         if (!item.img && match.image) {
           item.img = `${match.image}/high.webp`;
           updated = true;
         }
-        // Haal gedetailleerde Cardmarket prijs op voor ungraded/live items
         if (match.id && (forcePrice || item.livePrice)) {
           const dRes = await fetch(`https://api.tcgdex.net/v2/en/cards/${match.id}`);
           const dData = await dRes.json();
@@ -252,7 +259,6 @@ document.getElementById('btnRandomPick').onclick = () => {
   `;
 };
 
-// Detail & Bewerken Modal (direct prijs/waarde invullen)
 window.openDetailModal = function(id) {
   const item = ITEMS.find(x => x.id === id);
   if (!item) return;
@@ -373,160 +379,43 @@ document.getElementById('btnSaveItem').onclick = async () => {
 // ==========================================
 // SLIMME JSON & CSV IMPORT (COLLECTR + DISCOGS + BACKUP)
 // ==========================================
-function parseCsvLine(line) {
+function parseCsvLine(line, sep = ',') {
   const out = [];
   let cur = '', inQ = false;
   for (let i = 0; i < line.length; i++) {
     const ch = line[i];
-    if (ch === '"') inQ = !inQ;
-    else if (ch === ',' && !inQ) { out.push(cur.trim()); cur = ''; }
-    else cur += ch;
+    if (ch === '"') {
+      if (inQ && line[i + 1] === '"') { cur += '"'; i++; }
+      else inQ = !inQ;
+    } else if (ch === sep && !inQ) {
+      out.push(cur.trim());
+      cur = '';
+    } else {
+      cur += ch;
+    }
   }
   out.push(cur.trim());
   return out;
 }
 
-document.getElementById('smartImportFile').onchange = (e) => {
+document.getElementById('smartImportFile').onchange = async (e) => {
   const file = e.target.files[0];
   if (!file) return;
-  const reader = new FileReader();
-  reader.onload = async (ev) => {
-    const text = ev.target.result.trim();
+
+  try {
+    const rawText = await file.text();
+    const text = rawText.replace(/^\uFEFF/, '').trim();
+    if (!text) {
+      e.target.value = '';
+      return showToast('Het gekozen bestand is leeg.');
+    }
+
     let added = 0;
 
     // 1. JSON Import (Collectr JSON, Discogs JSON of eigen Vault Backup)
     if (text.startsWith('[') || text.startsWith('{')) {
-      try {
-        let raw = JSON.parse(text);
-        if (!Array.isArray(raw)) {
-          raw = raw.items || raw.cards || raw.releases || raw.collection || raw.data || [];
-        }
-        raw.forEach((row, idx) => {
-          // Eigen Vault backup herkennen
-          if (row.cat && row.title && row.id) {
-            ITEMS.unshift({ ...row, id: 'imp_' + Date.now() + '_' + idx });
-            added++;
-            return;
-          }
-          // Collectr JSON velden
-          const name = row.productName || row.cardName || row.name || row.title || row.basic_information?.title;
-          if (!name) return;
-          const isVinyl = !!(row.basic_information || row.artists || row.artist);
-          const sub = isVinyl
-            ? (row.basic_information?.artists?.map(a => a.name).join(', ') || row.artist || '')
-            : (row.setName || row.set || row.categoryName || 'TCG Collectr');
-          const grade = row.grade || row.condition || (isVinyl ? 'Vinyl' : 'Raw');
-          const price = parseFloat(String(row.marketPrice || row.price || row.value || 0).replace(/[^0-9.,]/g, '').replace(',', '.')) || 0;
-          const img = row.imageUrl || row.image || row.basic_information?.cover_image || '';
-
-          ITEMS.unshift({
-            id: 'json_' + Date.now() + '_' + idx,
-            cat: isVinyl ? 'vinyl' : 'tcg',
-            title: name,
-            sub,
-            badge: String(grade),
-            val: price,
-            loc: isVinyl ? 'Platenkast (Discogs)' : 'Collectr Portfolio',
-            img,
-            note: 'Geïmporteerd via JSON',
-            livePrice: !/psa|bgs|cgc/i.test(String(grade))
-          });
-          added++;
-        });
-      } catch (err) {
-        return showToast('Ongeldig JSON-bestand');
+      let raw = JSON.parse(text);
+      if (!Array.isArray(raw)) {
+        raw = raw.items || raw.cards || raw.releases || raw.collection || raw.data || [];
       }
-    } else {
-      // 2. CSV Import (Collectr CSV of Discogs CSV)
-      const lines = text.split(/\r?\n/).filter(Boolean);
-      if (lines.length < 2) return showToast('Leeg CSV-bestand');
-      const headers = parseCsvLine(lines[0]).map(h => h.toLowerCase());
-      const isCollectr = headers.some(h => h.includes('product name') || h.includes('set') || h.includes('grade'));
-
-      for (let i = 1; i < lines.length; i++) {
-        const cols = parseCsvLine(lines[i]);
-        if (isCollectr) {
-          const iName = headers.findIndex(h => h.includes('product name') || h === 'name');
-          const iSet = headers.findIndex(h => h === 'set' || h.includes('set name'));
-          const iGrade = headers.findIndex(h => h.includes('grade') || h.includes('condition'));
-          const iVal = headers.findIndex(h => h.includes('market') || h.includes('price') || h.includes('value'));
-          const title = cols[iName] || '';
-          if (!title) continue;
-          const badge = cols[iGrade] || 'TCG';
-          const val = parseFloat((cols[iVal] || '0').replace(/[^0-9.,]/g, '').replace(',', '.')) || 0;
-          ITEMS.unshift({
-            id: 'col_' + Date.now() + '_' + i,
-            cat: 'tcg',
-            title,
-            sub: cols[iSet] || 'Collectr',
-            badge,
-            val,
-            loc: 'Curver-box / Collectr',
-            img: '',
-            note: 'Geïmporteerd uit Collectr CSV',
-            livePrice: !/psa|bgs|cgc/i.test(badge)
-          });
-          added++;
-        } else {
-          // Discogs CSV
-          const iArtist = headers.findIndex(h => h.includes('artist'));
-          const iTitle = headers.findIndex(h => h.includes('title'));
-          const iFormat = headers.findIndex(h => h.includes('format'));
-          const iYear = headers.findIndex(h => h.includes('released'));
-          const title = cols[iTitle] || '';
-          if (!title) continue;
-          ITEMS.unshift({
-            id: 'dg_' + Date.now() + '_' + i,
-            cat: 'vinyl',
-            title,
-            sub: `${cols[iArtist] || ''}${cols[iYear] ? ' • ' + cols[iYear] : ''}`,
-            badge: cols[iFormat] || 'Vinyl',
-            val: 0,
-            loc: 'Platenkast (Discogs)',
-            img: '',
-            note: 'Geïmporteerd uit Discogs CSV',
-            livePrice: true
-          });
-          added++;
-        }
-      }
-    }
-
-    saveItems();
-    renderVault();
-    document.getElementById('toolsModal').style.display = 'none';
-    showToast(`${added} items geïmporteerd! Hoezen worden opgehaald...`);
-    syncAllVisibleItems(false);
-  };
-  reader.readAsText(file);
-};
-
-document.getElementById('btnSaveToken').onclick = () => {
-  const tok = document.getElementById('inpDiscogsToken').value.trim();
-  if (tok) localStorage.setItem(TOKEN_KEY, tok);
-  else localStorage.removeItem(TOKEN_KEY);
-  document.getElementById('toolsModal').style.display = 'none';
-  syncAllVisibleItems(true);
-};
-
-document.getElementById('btnExportJson').onclick = () => {
-  const blob = new Blob([JSON.stringify(ITEMS, null, 2)], { type: 'application/json' });
-  const a = document.createElement('a');
-  a.href = URL.createObjectURL(blob);
-  a.download = 'de-wolf-vault-backup.json';
-  a.click();
-};
-
-document.getElementById('btnResetStarter').onclick = () => {
-  ITEMS = [...STARTER_VAULT];
-  saveItems();
-  renderVault();
-  syncAllVisibleItems(false);
-  document.getElementById('toolsModal').style.display = 'none';
-};
-
-// Init: render meteen en haal ontbrekende hoezen automatisch op
-renderVault();
-if (ITEMS.some(it => !it.img && (it.cat === 'vinyl' || it.cat === 'tcg'))) {
-  syncAllVisibleItems(false);
-}
+      raw.forEach((row, idx) => {
