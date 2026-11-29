@@ -20,32 +20,32 @@ const STARTER_VAULT = [
     img: '', note: 'Oneindige loop van psych-rock.', livePrice: true
   },
   {
-    id: 't1', cat: 'pokemon', title: 'Rayquaza Gold Star', sub: 'EX Deoxys',
+    id: 't1', cat: 'pokemon', title: 'Rayquaza Gold Star', sub: 'EX Deoxys', cardNum: '107',
     badge: 'PSA 10 GEM MINT', val: 0, loc: 'Curver-box archiefkast',
     img: '', note: 'Kroonjuweel van de collectie (Graded PSA 10).', livePrice: false
   },
   {
-    id: 't2', cat: 'pokemon', title: 'Torchic Gold Star', sub: 'EX Team Rocket Returns',
+    id: 't2', cat: 'pokemon', title: 'Torchic Gold Star', sub: 'EX Team Rocket Returns', cardNum: '108',
     badge: 'PSA 10 GEM MINT', val: 0, loc: 'Curver-box archiefkast',
     img: '', note: 'Top-tier Gold Star slab (Graded PSA 10).', livePrice: false
   },
   {
-    id: 't3', cat: 'pokemon', title: 'Shining Charizard', sub: 'Neo Destiny',
+    id: 't3', cat: 'pokemon', title: 'Shining Charizard', sub: 'Neo Destiny', cardNum: '107',
     badge: '1st Ed • PSA 10', val: 0, loc: 'Curver-box archiefkast',
     img: '', note: '1st Edition Neo Destiny PSA 10.', livePrice: false
   },
   {
-    id: 't4', cat: 'pokemon', title: 'Shining Mew', sub: 'Shining Legends',
+    id: 't4', cat: 'pokemon', title: 'Shining Mew', sub: 'Shining Legends', cardNum: '40',
     badge: 'PSA 10 GEM MINT', val: 0, loc: 'Curver-box archiefkast',
     img: '', note: 'Holo texture komt prachtig uit in PSA 10.', livePrice: false
   },
   {
-    id: 't5', cat: 'yugioh', title: 'Cyber End Dragon', sub: 'Cybernetic Revolution',
+    id: 't5', cat: 'yugioh', title: 'Cyber End Dragon', sub: 'Cybernetic Revolution', cardNum: 'CRV-EN036',
     badge: 'PSA 6 • Ultimate Rare', val: 0, loc: 'Curver-box archiefkast',
     img: '', note: 'Klassieke GX Ultimate Rare.', livePrice: false
   },
   {
-    id: 't6', cat: 'mtg', title: 'Valgavoth, Harrower of Souls', sub: 'Duskmourn Commander',
+    id: 't6', cat: 'mtg', title: 'Valgavoth, Harrower of Souls', sub: 'Duskmourn: House of Horror Commander',
     badge: 'Commander • Foil', val: 0, loc: 'Endless Punishment Deck',
     img: '', note: 'Commander van Endless Punishment.', livePrice: true
   },
@@ -71,7 +71,7 @@ const STARTER_VAULT = [
   }
 ];
 
-const STORAGE_KEY = 'de-wolf-vault-v3';
+const STORAGE_KEY = 'de-wolf-vault-v4';
 const TOKEN_KEY = 'de-wolf-discogs-token';
 const TCG_CATS = ['pokemon', 'yugioh', 'mtg', 'tcg'];
 
@@ -100,11 +100,15 @@ function catIcon(cat) {
   return '🕹️';
 }
 
-function detectTcgType(title, sub, badge) {
-  const hay = `${title} ${sub} ${badge}`.toLowerCase();
-  if (/yu-gi-oh|yugioh|cyber end|blue-eyes|dark magician|crv-|lob-|mrd-|sdk-|sdy-/i.test(hay)) return 'yugioh';
-  if (/magic|mtg|commander|planeswalker|valgavoth|elvish|duskmourn|ixalan|modern horizons|secret lair/i.test(hay)) return 'mtg';
+function detectTcgType(title, sub, badge, rawCat = '') {
+  const hay = `${rawCat} ${title} ${sub} ${badge}`.toLowerCase();
+  if (/yu-gi-oh|yugioh|cyber end|blue-eyes|dark magician|exodia|crv-|lob-|mrd-|sdk-|sdy-|bpt-|ct0/i.test(hay)) return 'yugioh';
+  if (/magic|mtg|commander|planeswalker|valgavoth|elvish|duskmourn|ixalan|modern horizons|secret lair|sol ring|mana crypt/i.test(hay)) return 'mtg';
   return 'pokemon';
+}
+
+function normalizeStr(s) {
+  return (s || '').toLowerCase().replace(/[^a-z0-9]/g, '');
 }
 
 // ==========================================
@@ -113,17 +117,19 @@ function detectTcgType(title, sub, badge) {
 async function fetchItemArtAndPrice(item, forcePrice = false) {
   let updated = false;
 
-  // 1. VINYL (iTunes + Discogs)
+  // 1. VINYL (iTunes met artiest-verificatie + Discogs)
   if (item.cat === 'vinyl') {
     if (!item.img) {
       try {
-        const cleanSub = (item.sub || '').split('•')[0].trim();
-        const term = encodeURIComponent(`${cleanSub} ${item.title}`);
-        const res = await fetch(`https://itunes.apple.com/search?term=${term}&entity=album&limit=1`);
+        const artistRaw = (item.sub || '').split('•')[0].trim();
+        const term = encodeURIComponent(`${artistRaw} ${item.title}`);
+        const res = await fetch(`https://itunes.apple.com/search?term=${term}&entity=album&limit=5`);
         const data = await res.json();
-        const art = data.results?.[0]?.artworkUrl100;
-        if (art) {
-          item.img = art.replace('100x100bb', '600x600bb');
+        const results = data.results || [];
+        const normArtist = normalizeStr(artistRaw);
+        const match = results.find(r => normArtist && normalizeStr(r.artistName).includes(normArtist)) || results[0];
+        if (match?.artworkUrl100) {
+          item.img = match.artworkUrl100.replace('100x100bb', '600x600bb');
           updated = true;
         }
       } catch (e) {}
@@ -159,33 +165,59 @@ async function fetchItemArtAndPrice(item, forcePrice = false) {
 
   // Bepaal sub-soort voor oudere 'tcg' items
   const tcgGame = item.cat === 'tcg' ? detectTcgType(item.title, item.sub, item.badge) : item.cat;
+
+  // Haal eventueel kaartnummer uit titel of sub (bv. "#107" of "107/107" of "CRV-EN036")
+  const numMatch = `${item.title} ${item.sub} ${item.cardNum || ''}`.match(/(?:#|\b)(\d{1,3})(?:\/\d{1,3})?\b/);
+  const extractedNum = (item.cardNum || (numMatch ? numMatch[1] : '')).replace(/^0+/, '');
+
   const cleanTitle = item.title
     .replace(/\(.*?\)/g, '')
-    .replace(/1st edition|shadowless|holo|reverse holo|ultimate rare|secret rare|ultra rare|full art/gi, '')
+    .replace(/#\d+(\/\d+)?/g, '')
+    .replace(/\b\d+\/\d+\b/g, '')
+    .replace(/1st edition|shadowless|unlimited|holo|reverse holo|ultimate rare|secret rare|ultra rare|full art|alt art|promo/gi, '')
+    .replace(/\s+/g, ' ')
     .trim();
 
-  // 2. POKÉMON (TCGdex met set-vergelijking + PokemonTCG.io fallback)
+  // 2. POKÉMON (Strikte naam + set + kaartnummer matching op TCGdex + PokemonTCG.io)
   if (tcgGame === 'pokemon') {
     const pokeQuery = cleanTitle.replace(/gold star/i, '☆').trim();
-    const setTarget = (item.sub || '').toLowerCase().trim();
+    const setTarget = normalizeStr((item.sub || '').replace(/^ex\s+/i, ''));
 
     try {
-      const res = await fetch(`https://api.tcgdex.net/v2/en/cards?name=${encodeURIComponent(pokeQuery)}`);
-      const list = await res.json();
-      if (Array.isArray(list) && list.length > 0) {
-        const candidates = list.filter(c => c.image);
-        let bestCard = null;
+      // Gebruik eq: voor exacte kaartnaam zodat "Rayquaza ☆" niet matcht met "Rayquaza V"
+      let res = await fetch(`https://api.tcgdex.net/v2/en/cards?name=eq:${encodeURIComponent(pokeQuery)}`);
+      let list = await res.json();
+      if (!Array.isArray(list) || list.length === 0) {
+        res = await fetch(`https://api.tcgdex.net/v2/en/cards?name=${encodeURIComponent(pokeQuery)}`);
+        list = await res.json();
+      }
 
-        // Controleer tot 6 kandidaten op overeenkomende setnaam
-        for (const cand of candidates.slice(0, 6)) {
+      if (Array.isArray(list) && list.length > 0) {
+        // Filter eerst op exacte naam zonder V/GX/EX/VMAX toevoegingen als die niet in onze titel staan
+        const exactNameMatches = list.filter(c => normalizeStr(c.name) === normalizeStr(pokeQuery));
+        const pool = exactNameMatches.length > 0 ? exactNameMatches : list;
+        const candidates = pool.filter(c => c.image);
+
+        let bestCard = null;
+        let bestScore = -1;
+
+        for (const cand of candidates.slice(0, 12)) {
           const dRes = await fetch(`https://api.tcgdex.net/v2/en/cards/${cand.id}`);
           const dData = await dRes.json();
-          const apiSet = (dData.set?.name || '').toLowerCase();
-          if (!bestCard) bestCard = dData;
-          if (setTarget && apiSet && (apiSet.includes(setTarget) || setTarget.includes(apiSet))) {
+          let score = 0;
+
+          const apiSet = normalizeStr((dData.set?.name || '').replace(/^ex\s+/i, ''));
+          const apiNum = String(dData.localId || '').replace(/^0+/, '');
+
+          if (setTarget && apiSet && (apiSet.includes(setTarget) || setTarget.includes(apiSet))) score += 10;
+          if (extractedNum && apiNum && extractedNum === apiNum) score += 8;
+          if (normalizeStr(dData.name) === normalizeStr(pokeQuery)) score += 5;
+
+          if (score > bestScore) {
+            bestScore = score;
             bestCard = dData;
-            break;
           }
+          if (score >= 18) break;
         }
 
         if (bestCard) {
@@ -202,12 +234,13 @@ async function fetchItemArtAndPrice(item, forcePrice = false) {
       }
     } catch (e) {}
 
-    // Fallback naar PokemonTCG.io (inclusief setnaam in query)
+    // Fallback naar PokemonTCG.io (inclusief setnaam & nummer)
     if (!item.img) {
       try {
-        const setQuery = setTarget ? ` set.name:"${setTarget}"` : '';
-        const q = encodeURIComponent(`name:"${pokeQuery}"${setQuery}`);
-        const pRes = await fetch(`https://api.pokemontcg.io/v2/cards?q=${q}&pageSize=1`);
+        const parts = [`name:"${pokeQuery}"`];
+        if (item.sub) parts.push(`set.name:"${item.sub.trim()}"`);
+        if (extractedNum) parts.push(`number:${extractedNum}`);
+        const pRes = await fetch(`https://api.pokemontcg.io/v2/cards?q=${encodeURIComponent(parts.join(' '))}&pageSize=1`);
         const pData = await pRes.json();
         const pCard = pData.data?.[0];
         if (pCard?.images?.large || pCard?.images?.small) {
@@ -218,16 +251,32 @@ async function fetchItemArtAndPrice(item, forcePrice = false) {
     }
   }
 
-  // 3. YU-GI-OH! (YGOPRODeck exacte + fuzzy search)
+  // 3. YU-GI-OH! (YGOPRODeck: eerst op setcode zoals CRV-EN036, daarna exacte kaartnaam)
   if (tcgGame === 'yugioh') {
     try {
-      let yRes = await fetch(`https://db.ygoprodeck.com/api/v7/cardinfo.php?name=${encodeURIComponent(cleanTitle)}`);
-      let yData = await yRes.json();
-      if (!yData.data) {
-        yRes = await fetch(`https://db.ygoprodeck.com/api/v7/cardinfo.php?fname=${encodeURIComponent(cleanTitle)}`);
-        yData = await yRes.json();
+      let card = null;
+      const setCodeMatch = `${item.title} ${item.sub} ${item.cardNum || ''}`.match(/\b([A-Z0-9]{3,4}-[A-Z]{2}\d{3})\b/i);
+
+      if (setCodeMatch) {
+        const scRes = await fetch(`https://db.ygoprodeck.com/api/v7/cardsetsinfo.php?setcode=${encodeURIComponent(setCodeMatch[1].toUpperCase())}`);
+        const scData = await scRes.json();
+        if (scData && scData.id) {
+          const idRes = await fetch(`https://db.ygoprodeck.com/api/v7/cardinfo.php?id=${scData.id}`);
+          const idData = await idRes.json();
+          card = idData.data?.[0];
+        }
       }
-      const card = yData.data?.[0];
+
+      if (!card) {
+        let yRes = await fetch(`https://db.ygoprodeck.com/api/v7/cardinfo.php?name=${encodeURIComponent(cleanTitle)}`);
+        let yData = await yRes.json();
+        if (!yData.data) {
+          yRes = await fetch(`https://db.ygoprodeck.com/api/v7/cardinfo.php?fname=${encodeURIComponent(cleanTitle)}`);
+          yData = await yRes.json();
+        }
+        card = yData.data?.[0];
+      }
+
       if (card) {
         if (!item.img && card.card_images?.[0]?.image_url) {
           item.img = card.card_images[0].image_url;
@@ -242,11 +291,15 @@ async function fetchItemArtAndPrice(item, forcePrice = false) {
     } catch (e) {}
   }
 
-  // 4. MAGIC: THE GATHERING (Scryfall API — haarscherp + Cardmarket EUR)
+  // 4. MAGIC: THE GATHERING (Scryfall exacte + fuzzy zoekopdracht)
   if (tcgGame === 'mtg') {
     try {
-      const sRes = await fetch(`https://api.scryfall.com/cards/named?fuzzy=${encodeURIComponent(cleanTitle)}`);
-      const card = await sRes.json();
+      let sRes = await fetch(`https://api.scryfall.com/cards/named?exact=${encodeURIComponent(cleanTitle)}`);
+      let card = await sRes.json();
+      if (!card || card.object !== 'card') {
+        sRes = await fetch(`https://api.scryfall.com/cards/named?fuzzy=${encodeURIComponent(cleanTitle)}`);
+        card = await sRes.json();
+      }
       if (card && card.object === 'card') {
         const imgUrl = card.image_uris?.normal || card.card_faces?.[0]?.image_uris?.normal;
         if (!item.img && imgUrl) {
@@ -265,16 +318,18 @@ async function fetchItemArtAndPrice(item, forcePrice = false) {
   return updated;
 }
 
-async function syncAllVisibleItems(forcePrice = false) {
-  showToast('Bezig met ophalen van kaarten, hoezen & live prijzen...');
+async function syncAllVisibleItems(forceRefreshAll = false) {
+  showToast('Alle afbeeldingen & live prijzen opnieuw ophalen...');
   let count = 0;
   for (const item of ITEMS) {
-    const changed = await fetchItemArtAndPrice(item, forcePrice);
+    // Wis bij geforceerde sync de oude gecachte foutieve afbeeldingen zodat ze fris opgehaald worden
+    if (forceRefreshAll) item.img = '';
+    const changed = await fetchItemArtAndPrice(item, forceRefreshAll);
     if (changed) count++;
   }
   saveItems();
   renderVault();
-  showToast(count > 0 ? `Klaar! ${count} items bijgewerkt.` : 'Alles is up-to-date!');
+  showToast(`Klaar! ${count} items bijgewerkt.`);
 }
 
 // ==========================================
@@ -338,7 +393,6 @@ function renderVault() {
   });
 }
 
-// Hoofd-tabs
 document.querySelectorAll('.pill').forEach(btn => {
   btn.onclick = () => {
     ACTIVE_CAT = btn.dataset.cat;
@@ -349,7 +403,6 @@ document.querySelectorAll('.pill').forEach(btn => {
   };
 });
 
-// TCG Sub-tabs (Pokémon / Yu-Gi-Oh! / MTG)
 document.querySelectorAll('.sub-pill').forEach(btn => {
   btn.onclick = () => {
     ACTIVE_SUBCAT = btn.dataset.subcat;
@@ -363,7 +416,8 @@ document.getElementById('searchInput').oninput = (e) => {
   renderVault();
 };
 
-document.getElementById('btnSyncLive').onclick = () => syncAllVisibleItems(false);
+// Live Sync ververst nu altijd alle afbeeldingen opnieuw
+document.getElementById('btnSyncLive').onclick = () => syncAllVisibleItems(true);
 
 document.getElementById('btnRandomPick').onclick = () => {
   const pool = getFilteredItems();
@@ -387,7 +441,6 @@ document.getElementById('btnRandomPick').onclick = () => {
   `;
 };
 
-// Detail Modal (inclusief categorie-wissel en afbeelding reset)
 window.openDetailModal = function(id) {
   const item = ITEMS.find(x => x.id === id);
   if (!item) return;
@@ -582,17 +635,20 @@ document.getElementById('smartImportFile').onchange = async (e) => {
         const isVinyl = !!(row.basic_information || row.artists || row.artist);
         const sub = isVinyl
           ? (row.basic_information?.artists?.map(a => a.name).join(', ') || row.artist || '')
-          : (row.setName || row.set || row.categoryName || 'TCG Collectr');
+          : (row.setName || row.set || 'TCG Collectr');
+        const rawCat = row.categoryName || row.category || row.game || '';
         const grade = row.grade || row.condition || (isVinyl ? 'Vinyl' : 'Raw');
         const price = parseFloat(String(row.marketPrice || row.price || row.value || 0).replace(/[^0-9.,]/g, '').replace(',', '.')) || 0;
         const img = row.imageUrl || row.image || row.basic_information?.cover_image || '';
-        const cat = isVinyl ? 'vinyl' : detectTcgType(name, sub, String(grade));
+        const cardNum = row.cardNumber || row.number || '';
+        const cat = isVinyl ? 'vinyl' : detectTcgType(name, sub, String(grade), rawCat);
 
         ITEMS.unshift({
           id: 'json_' + Date.now() + '_' + idx,
           cat,
           title: name,
           sub,
+          cardNum: String(cardNum),
           badge: String(grade),
           val: price,
           loc: isVinyl ? 'Platenkast (Discogs)' : 'Collectr Portfolio',
@@ -619,22 +675,28 @@ document.getElementById('smartImportFile').onchange = async (e) => {
         const cols = parseCsvLine(lines[i], sep);
 
         if (isCollectr) {
+          const iCat = headers.findIndex(h => h === 'category' || h.includes('category'));
           const iName = headers.findIndex(h => h.includes('product name') || h === 'name');
           const iSet = headers.findIndex(h => h === 'set' || h.includes('set name'));
+          const iNum = headers.findIndex(h => h.includes('card number') || h === 'number');
           const iGrade = headers.findIndex(h => h.includes('grade') || h.includes('condition'));
           const iVal = headers.findIndex(h => h.includes('market') || h.includes('price') || h.includes('value'));
+
           const title = cols[iName] || '';
           if (!title) continue;
+          const rawCat = iCat >= 0 ? (cols[iCat] || '') : '';
           const set = cols[iSet] || 'Collectr';
+          const cardNum = iNum >= 0 ? (cols[iNum] || '') : '';
           const badge = cols[iGrade] || 'TCG';
           const val = parseFloat((cols[iVal] || '0').replace(/[^0-9.,]/g, '').replace(',', '.')) || 0;
-          const cat = detectTcgType(title, set, badge);
+          const cat = detectTcgType(title, set, badge, rawCat);
 
           ITEMS.unshift({
             id: 'col_' + Date.now() + '_' + i,
             cat,
             title,
             sub: set,
+            cardNum,
             badge,
             val,
             loc: 'Curver-box / Collectr',
