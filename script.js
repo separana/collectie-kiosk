@@ -2,22 +2,22 @@ const STARTER_VAULT = [
   {
     id: 'v1', cat: 'vinyl', title: 'Favourite Worst Nightmare', sub: 'Arctic Monkeys',
     badge: 'LP • 2007', val: 32, loc: 'Platenkast woonkamer (Audio-Technica)',
-    img: '', note: 'Opzetten voor Brianstorm & Fluorescent Adolescent.', livePrice: true
+    img: '', note: 'Opzetten voor Brianstorm & Fluorescent Adolescent.', livePrice: false
   },
   {
     id: 'v2', cat: 'vinyl', title: 'Enter the Wu-Tang (36 Chambers)', sub: 'Wu-Tang Clan',
     badge: 'LP • 1993', val: 35, loc: 'Platenkast woonkamer',
-    img: '', note: 'Klassieker op de Sony STR-DH190.', livePrice: true
+    img: '', note: 'Klassieker op de Sony STR-DH190.', livePrice: false
   },
   {
     id: 'v3', cat: 'vinyl', title: 'Rubber Factory', sub: 'The Black Keys',
     badge: 'LP • 2004', val: 30, loc: 'Platenkast woonkamer',
-    img: '', note: 'Rauwe gitaarsound op vinyl.', livePrice: true
+    img: '', note: 'Rauwe gitaarsound op vinyl.', livePrice: false
   },
   {
     id: 'v4', cat: 'vinyl', title: 'Nonagon Infinity', sub: 'King Gizzard & The Lizard Wizard',
     badge: 'LP • 2016', val: 34, loc: 'Platenkast woonkamer',
-    img: '', note: 'Oneindige loop van psych-rock.', livePrice: true
+    img: '', note: 'Oneindige loop van psych-rock.', livePrice: false
   },
   {
     id: 't1', cat: 'pokemon', title: 'Rayquaza Gold Star', sub: 'EX Deoxys', cardNum: '107',
@@ -35,7 +35,7 @@ const STARTER_VAULT = [
     img: '', note: '1st Edition Neo Destiny PSA 10.', livePrice: false
   },
   {
-    id: 't4', cat: 'pokemon', title: 'Shining Mew', sub: 'Shining Legends', cardNum: '40',
+    id: 't4', cat: 'pokemon', title: 'Shining Mew', sub: 'Shining Legends', cardNum: '040',
     badge: 'PSA 10 GEM MINT', val: 0, loc: 'Curver-box archiefkast',
     img: '', note: 'Holo texture komt prachtig uit in PSA 10.', livePrice: false
   },
@@ -45,7 +45,7 @@ const STARTER_VAULT = [
     img: '', note: 'Klassieke GX Ultimate Rare.', livePrice: false
   },
   {
-    id: 't6', cat: 'mtg', title: 'Valgavoth, Harrower of Souls', sub: 'Duskmourn: House of Horror Commander',
+    id: 't6', cat: 'mtg', title: 'Valgavoth, Harrower of Souls', sub: 'Duskmourn: House of Horror Commander', cardNum: '1',
     badge: 'Commander • Foil', val: 0, loc: 'Endless Punishment Deck',
     img: '', note: 'Commander van Endless Punishment.', livePrice: true
   },
@@ -71,7 +71,7 @@ const STARTER_VAULT = [
   }
 ];
 
-const STORAGE_KEY = 'de-wolf-vault-v4';
+const STORAGE_KEY = 'de-wolf-vault-v5';
 const TOKEN_KEY = 'de-wolf-discogs-token';
 const TCG_CATS = ['pokemon', 'yugioh', 'mtg', 'tcg'];
 
@@ -111,32 +111,42 @@ function normalizeStr(s) {
   return (s || '').toLowerCase().replace(/[^a-z0-9]/g, '');
 }
 
+function cleanSetName(setStr) {
+  return (setStr || '')
+    .replace(/^(scarlet & violet|sword & shield|sun & moon|xy|black & white|heartgold & soulsilver|diamond & pearl)\s*[-:]\s*/i, '')
+    .replace(/^ex\s+/i, '')
+    .trim();
+}
+
+function extractCardNumbers(item) {
+  const rawSource = `${item.cardNum || ''} ${item.title || ''} ${item.sub || ''}`;
+  const m = rawSource.match(/(?:#|\b)(\d{1,4})(?:\/\d{1,4})?\b/);
+  const rawNum = item.cardNum ? String(item.cardNum).split('/')[0].trim() : (m ? m[1] : '');
+  const cleanNum = rawNum.replace(/^0+/, '');
+  return { rawNum, cleanNum };
+}
+
+function getCleanCardTitle(title) {
+  return (title || '')
+    .replace(/\(.*?\)/g, '')
+    .replace(/#\d+(\/\d+)?/g, '')
+    .replace(/\b\d+\/\d+\b/g, '')
+    .replace(/\b(1st edition|shadowless|unlimited|reverse holo|holo foil|non-foil|foil|etched|ultimate rare|ghost rare|starlight rare|quarter century secret rare|secret rare|ultra rare|super rare|rare|common)\b/gi, '')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
 // ==========================================
 // GESPECIALISEERDE AFBEELDING & PRIJS ZOEKERS
 // ==========================================
-async function fetchItemArtAndPrice(item, forcePrice = false) {
+async function fetchItemArtAndPrice(item, forceUpdate = false) {
   let updated = false;
+  const shouldUpdatePrice = forceUpdate || (!Number(item.val) && item.livePrice !== false);
 
-  // 1. VINYL (iTunes met artiest-verificatie + Discogs)
+  // 1. VINYL (Discogs API als token aanwezig is -> exacte persing; anders iTunes)
   if (item.cat === 'vinyl') {
-    if (!item.img) {
-      try {
-        const artistRaw = (item.sub || '').split('•')[0].trim();
-        const term = encodeURIComponent(`${artistRaw} ${item.title}`);
-        const res = await fetch(`https://itunes.apple.com/search?term=${term}&entity=album&limit=5`);
-        const data = await res.json();
-        const results = data.results || [];
-        const normArtist = normalizeStr(artistRaw);
-        const match = results.find(r => normArtist && normalizeStr(r.artistName).includes(normArtist)) || results[0];
-        if (match?.artworkUrl100) {
-          item.img = match.artworkUrl100.replace('100x100bb', '600x600bb');
-          updated = true;
-        }
-      } catch (e) {}
-    }
-
     const token = localStorage.getItem(TOKEN_KEY);
-    if (token && (forcePrice || item.livePrice)) {
+    if (token) {
       try {
         let relId = item.discogsReleaseId;
         if (!relId) {
@@ -149,42 +159,47 @@ async function fetchItemArtAndPrice(item, forcePrice = false) {
         if (relId) {
           const rRes = await fetch(`https://api.discogs.com/releases/${relId}?curr_abbr=EUR&token=${token}`);
           const rData = await rRes.json();
-          if (rData.lowest_price) {
+          if (rData.lowest_price && shouldUpdatePrice) {
             item.val = Math.round(rData.lowest_price * 100) / 100;
             updated = true;
           }
-          if (!item.img && rData.images?.[0]?.uri) {
+          if ((!item.img || forceUpdate) && rData.images?.[0]?.uri) {
             item.img = rData.images[0].uri;
             updated = true;
           }
         }
       } catch (e) {}
     }
+
+    if (!item.img || forceUpdate) {
+      try {
+        const artistRaw = (item.sub || '').split('•')[0].trim();
+        const term = encodeURIComponent(`${artistRaw} ${item.title}`);
+        const res = await fetch(`https://itunes.apple.com/search?term=${term}&entity=album&limit=6`);
+        const data = await res.json();
+        const results = data.results || [];
+        const normArtist = normalizeStr(artistRaw);
+        const match = results.find(r => normArtist && normalizeStr(r.artistName).includes(normArtist)) || results[0];
+        if (match?.artworkUrl100) {
+          item.img = match.artworkUrl100.replace('100x100bb', '600x600bb');
+          updated = true;
+        }
+      } catch (e) {}
+    }
     return updated;
   }
 
-  // Bepaal sub-soort voor oudere 'tcg' items
   const tcgGame = item.cat === 'tcg' ? detectTcgType(item.title, item.sub, item.badge) : item.cat;
+  const cleanTitle = getCleanCardTitle(item.title);
+  const { rawNum, cleanNum } = extractCardNumbers(item);
+  const isFoilOrSpecial = /foil|holo|reverse|etched/i.test(`${item.title} ${item.badge}`);
 
-  // Haal eventueel kaartnummer uit titel of sub (bv. "#107" of "107/107" of "CRV-EN036")
-  const numMatch = `${item.title} ${item.sub} ${item.cardNum || ''}`.match(/(?:#|\b)(\d{1,3})(?:\/\d{1,3})?\b/);
-  const extractedNum = (item.cardNum || (numMatch ? numMatch[1] : '')).replace(/^0+/, '');
-
-  const cleanTitle = item.title
-    .replace(/\(.*?\)/g, '')
-    .replace(/#\d+(\/\d+)?/g, '')
-    .replace(/\b\d+\/\d+\b/g, '')
-    .replace(/1st edition|shadowless|unlimited|holo|reverse holo|ultimate rare|secret rare|ultra rare|full art|alt art|promo/gi, '')
-    .replace(/\s+/g, ' ')
-    .trim();
-
-  // 2. POKÉMON (Strikte naam + set + kaartnummer matching op TCGdex + PokemonTCG.io)
+  // 2. POKÉMON (TCGdex met set- & kaartnummer-verificatie + PokemonTCG.io fallback)
   if (tcgGame === 'pokemon') {
     const pokeQuery = cleanTitle.replace(/gold star/i, '☆').trim();
-    const setTarget = normalizeStr((item.sub || '').replace(/^ex\s+/i, ''));
+    const setTarget = normalizeStr(cleanSetName(item.sub));
 
     try {
-      // Gebruik eq: voor exacte kaartnaam zodat "Rayquaza ☆" niet matcht met "Rayquaza V"
       let res = await fetch(`https://api.tcgdex.net/v2/en/cards?name=eq:${encodeURIComponent(pokeQuery)}`);
       let list = await res.json();
       if (!Array.isArray(list) || list.length === 0) {
@@ -193,53 +208,61 @@ async function fetchItemArtAndPrice(item, forcePrice = false) {
       }
 
       if (Array.isArray(list) && list.length > 0) {
-        // Filter eerst op exacte naam zonder V/GX/EX/VMAX toevoegingen als die niet in onze titel staan
         const exactNameMatches = list.filter(c => normalizeStr(c.name) === normalizeStr(pokeQuery));
-        const pool = exactNameMatches.length > 0 ? exactNameMatches : list;
-        const candidates = pool.filter(c => c.image);
+        const pool = (exactNameMatches.length > 0 ? exactNameMatches : list).filter(c => c.image);
 
         let bestCard = null;
         let bestScore = -1;
 
-        for (const cand of candidates.slice(0, 12)) {
+        for (const cand of pool.slice(0, 18)) {
           const dRes = await fetch(`https://api.tcgdex.net/v2/en/cards/${cand.id}`);
           const dData = await dRes.json();
           let score = 0;
 
-          const apiSet = normalizeStr((dData.set?.name || '').replace(/^ex\s+/i, ''));
-          const apiNum = String(dData.localId || '').replace(/^0+/, '');
+          const apiSet = normalizeStr(cleanSetName(dData.set?.name || ''));
+          const apiNumRaw = String(dData.localId || '').trim();
+          const apiNumClean = apiNumRaw.replace(/^0+/, '');
 
-          if (setTarget && apiSet && (apiSet.includes(setTarget) || setTarget.includes(apiSet))) score += 10;
-          if (extractedNum && apiNum && extractedNum === apiNum) score += 8;
-          if (normalizeStr(dData.name) === normalizeStr(pokeQuery)) score += 5;
+          if (setTarget && apiSet && (apiSet === setTarget || apiSet.includes(setTarget) || setTarget.includes(apiSet))) {
+            score += 15;
+          }
+          if (rawNum && (apiNumRaw === rawNum || (cleanNum && apiNumClean === cleanNum))) {
+            score += 12;
+          }
+          if (normalizeStr(dData.name) === normalizeStr(pokeQuery)) {
+            score += 5;
+          }
 
           if (score > bestScore) {
             bestScore = score;
             bestCard = dData;
           }
-          if (score >= 18) break;
+          if (score >= 27) break;
         }
 
         if (bestCard) {
-          if (!item.img && bestCard.image) {
+          if ((!item.img || forceUpdate) && bestCard.image) {
             item.img = `${bestCard.image}/high.webp`;
             updated = true;
           }
-          const cmPrice = bestCard.pricing?.cardmarket?.trend || bestCard.pricing?.cardmarket?.avg;
-          if (cmPrice && cmPrice > 0 && (forcePrice || item.livePrice)) {
-            item.val = Math.round(cmPrice * 100) / 100;
-            updated = true;
+          if (shouldUpdatePrice && bestCard.pricing?.cardmarket) {
+            const cm = bestCard.pricing.cardmarket;
+            const cmPrice = isFoilOrSpecial ? (cm['trend-holo'] || cm.trend || cm.avg) : (cm.trend || cm.avg);
+            if (cmPrice && cmPrice > 0) {
+              item.val = Math.round(cmPrice * 100) / 100;
+              updated = true;
+            }
           }
         }
       }
     } catch (e) {}
 
-    // Fallback naar PokemonTCG.io (inclusief setnaam & nummer)
-    if (!item.img) {
+    if (!item.img || forceUpdate) {
       try {
         const parts = [`name:"${pokeQuery}"`];
-        if (item.sub) parts.push(`set.name:"${item.sub.trim()}"`);
-        if (extractedNum) parts.push(`number:${extractedNum}`);
+        const cleanedSet = cleanSetName(item.sub);
+        if (cleanedSet) parts.push(`set.name:"${cleanedSet}"`);
+        if (cleanNum) parts.push(`number:${cleanNum}`);
         const pRes = await fetch(`https://api.pokemontcg.io/v2/cards?q=${encodeURIComponent(parts.join(' '))}&pageSize=1`);
         const pData = await pRes.json();
         const pCard = pData.data?.[0];
@@ -251,14 +274,15 @@ async function fetchItemArtAndPrice(item, forcePrice = false) {
     }
   }
 
-  // 3. YU-GI-OH! (YGOPRODeck: eerst op setcode zoals CRV-EN036, daarna exacte kaartnaam)
+  // 3. YU-GI-OH! (YGOPRODeck: match exacte set_code of set_name voor juiste druk & prijs)
   if (tcgGame === 'yugioh') {
     try {
       let card = null;
       const setCodeMatch = `${item.title} ${item.sub} ${item.cardNum || ''}`.match(/\b([A-Z0-9]{3,4}-[A-Z]{2}\d{3})\b/i);
+      const targetSetCode = setCodeMatch ? setCodeMatch[1].toUpperCase() : '';
 
-      if (setCodeMatch) {
-        const scRes = await fetch(`https://db.ygoprodeck.com/api/v7/cardsetsinfo.php?setcode=${encodeURIComponent(setCodeMatch[1].toUpperCase())}`);
+      if (targetSetCode) {
+        const scRes = await fetch(`https://db.ygoprodeck.com/api/v7/cardsetsinfo.php?setcode=${encodeURIComponent(targetSetCode)}`);
         const scData = await scRes.json();
         if (scData && scData.id) {
           const idRes = await fetch(`https://db.ygoprodeck.com/api/v7/cardinfo.php?id=${scData.id}`);
@@ -278,38 +302,76 @@ async function fetchItemArtAndPrice(item, forcePrice = false) {
       }
 
       if (card) {
-        if (!item.img && card.card_images?.[0]?.image_url) {
+        if ((!item.img || forceUpdate) && card.card_images?.[0]?.image_url) {
           item.img = card.card_images[0].image_url;
           updated = true;
         }
-        const cm = parseFloat(card.card_prices?.[0]?.cardmarket_price || 0);
-        if (cm > 0 && (forcePrice || item.livePrice)) {
-          item.val = cm;
-          updated = true;
+        if (shouldUpdatePrice) {
+          // Zoek de prijs van de specifieke set/druk in card_sets
+          const setTarget = normalizeStr(item.sub);
+          const matchingSet = (card.card_sets || []).find(s =>
+            (targetSetCode && s.set_code?.toUpperCase() === targetSetCode) ||
+            (setTarget && normalizeStr(s.set_name).includes(setTarget))
+          );
+          const setPrice = parseFloat(matchingSet?.set_price || 0);
+          const cmPrice = parseFloat(card.card_prices?.[0]?.cardmarket_price || 0);
+          const finalPrice = setPrice > 0 ? setPrice : cmPrice;
+          if (finalPrice > 0) {
+            item.val = finalPrice;
+            updated = true;
+          }
         }
       }
     } catch (e) {}
   }
 
-  // 4. MAGIC: THE GATHERING (Scryfall exacte + fuzzy zoekopdracht)
+  // 4. MAGIC: THE GATHERING (Scryfall unique=prints -> exacte set + collector number)
   if (tcgGame === 'mtg') {
     try {
-      let sRes = await fetch(`https://api.scryfall.com/cards/named?exact=${encodeURIComponent(cleanTitle)}`);
-      let card = await sRes.json();
-      if (!card || card.object !== 'card') {
-        sRes = await fetch(`https://api.scryfall.com/cards/named?fuzzy=${encodeURIComponent(cleanTitle)}`);
-        card = await sRes.json();
+      const sRes = await fetch(`https://api.scryfall.com/cards/search?q=${encodeURIComponent(`!"${cleanTitle}"`)}&unique=prints`);
+      const sData = await sRes.json();
+      let card = null;
+
+      if (Array.isArray(sData.data) && sData.data.length > 0) {
+        const setTarget = normalizeStr(item.sub);
+        let bestScore = -1;
+        for (const cand of sData.data) {
+          let score = 0;
+          const apiSetName = normalizeStr(cand.set_name);
+          const apiSetCode = normalizeStr(cand.set);
+          const apiCn = String(cand.collector_number || '').replace(/^0+/, '');
+
+          if (setTarget && (apiSetName === setTarget || apiSetName.includes(setTarget) || setTarget.includes(apiSetName) || apiSetCode === setTarget)) {
+            score += 15;
+          }
+          if (cleanNum && apiCn === cleanNum) {
+            score += 12;
+          }
+          if (score > bestScore) {
+            bestScore = score;
+            card = cand;
+          }
+        }
+      } else {
+        const fRes = await fetch(`https://api.scryfall.com/cards/named?fuzzy=${encodeURIComponent(cleanTitle)}`);
+        const fCard = await fRes.json();
+        if (fCard?.object === 'card') card = fCard;
       }
-      if (card && card.object === 'card') {
+
+      if (card) {
         const imgUrl = card.image_uris?.normal || card.card_faces?.[0]?.image_uris?.normal;
-        if (!item.img && imgUrl) {
+        if ((!item.img || forceUpdate) && imgUrl) {
           item.img = imgUrl;
           updated = true;
         }
-        const eur = parseFloat(card.prices?.eur_foil || card.prices?.eur || 0);
-        if (eur > 0 && (forcePrice || item.livePrice)) {
-          item.val = eur;
-          updated = true;
+        if (shouldUpdatePrice) {
+          const eur = isFoilOrSpecial
+            ? parseFloat(card.prices?.eur_foil || card.prices?.eur || 0)
+            : parseFloat(card.prices?.eur || card.prices?.eur_foil || 0);
+          if (eur > 0) {
+            item.val = eur;
+            updated = true;
+          }
         }
       }
     } catch (e) {}
@@ -318,19 +380,123 @@ async function fetchItemArtAndPrice(item, forcePrice = false) {
   return updated;
 }
 
-async function syncAllVisibleItems(forceRefreshAll = false) {
-  showToast('Alle afbeeldingen & live prijzen opnieuw ophalen...');
+async function syncAllVisibleItems(forceImages = false) {
+  showToast('Bezig met controleren van versies & prijzen...');
   let count = 0;
   for (const item of ITEMS) {
-    // Wis bij geforceerde sync de oude gecachte foutieve afbeeldingen zodat ze fris opgehaald worden
-    if (forceRefreshAll) item.img = '';
-    const changed = await fetchItemArtAndPrice(item, forceRefreshAll);
+    if (forceImages) item.img = '';
+    const changed = await fetchItemArtAndPrice(item, false);
     if (changed) count++;
   }
   saveItems();
   renderVault();
   showToast(`Klaar! ${count} items bijgewerkt.`);
 }
+
+// ==========================================
+// DRUK / VERSIE KIEZER VOOR INDIVIDUELE KAARTEN
+// ==========================================
+window.openVersionPicker = async function(id) {
+  const item = ITEMS.find(x => x.id === id);
+  if (!item) return;
+
+  const pickerBox = document.getElementById('versionPickerBox');
+  pickerBox.style.display = 'block';
+  pickerBox.innerHTML = `<div class="muted" style="font-size:12px;padding:8px 0">Alle beschikbare versies &amp; drukken laden...</div>`;
+
+  const tcgGame = item.cat === 'tcg' ? detectTcgType(item.title, item.sub, item.badge) : item.cat;
+  const cleanTitle = getCleanCardTitle(item.title);
+  let options = [];
+
+  try {
+    if (tcgGame === 'mtg') {
+      const res = await fetch(`https://api.scryfall.com/cards/search?q=${encodeURIComponent(`!"${cleanTitle}"`)}&unique=prints`);
+      const data = await res.json();
+      options = (data.data || []).slice(0, 24).map(c => ({
+        label: `${c.set_name} (#${c.collector_number})`,
+        sub: c.set_name,
+        cardNum: c.collector_number,
+        img: c.image_uris?.normal || c.card_faces?.[0]?.image_uris?.normal || '',
+        price: parseFloat(c.prices?.eur || c.prices?.eur_foil || 0)
+      }));
+    } else if (tcgGame === 'pokemon') {
+      const pokeQuery = cleanTitle.replace(/gold star/i, '☆').trim();
+      const res = await fetch(`https://api.tcgdex.net/v2/en/cards?name=${encodeURIComponent(pokeQuery)}`);
+      const list = await res.json();
+      const withImg = (Array.isArray(list) ? list : []).filter(c => c.image).slice(0, 16);
+      for (const c of withImg) {
+        const dRes = await fetch(`https://api.tcgdex.net/v2/en/cards/${c.id}`);
+        const d = await dRes.json();
+        options.push({
+          label: `${d.set?.name || 'Set'} (#${d.localId || '?'})`,
+          sub: d.set?.name || item.sub,
+          cardNum: d.localId || '',
+          img: d.image ? `${d.image}/high.webp` : '',
+          price: Math.round((d.pricing?.cardmarket?.trend || 0) * 100) / 100
+        });
+      }
+    } else if (tcgGame === 'yugioh') {
+      const res = await fetch(`https://db.ygoprodeck.com/api/v7/cardinfo.php?fname=${encodeURIComponent(cleanTitle)}`);
+      const data = await res.json();
+      const card = data.data?.[0];
+      if (card) {
+        const imgs = card.card_images || [];
+        const sets = card.card_sets || [];
+        options = sets.slice(0, 20).map((s, idx) => ({
+          label: `${s.set_name} (${s.set_code} • ${s.set_rarity})`,
+          sub: s.set_name,
+          cardNum: s.set_code,
+          img: (imgs[idx % imgs.length] || imgs[0])?.image_url || '',
+          price: parseFloat(s.set_price || 0)
+        }));
+      }
+    } else if (item.cat === 'vinyl') {
+      const artistRaw = (item.sub || '').split('•')[0].trim();
+      const res = await fetch(`https://itunes.apple.com/search?term=${encodeURIComponent(`${artistRaw} ${item.title}`)}&entity=album&limit=10`);
+      const data = await res.json();
+      options = (data.results || []).map(r => ({
+        label: `${r.collectionName} — ${r.artistName}`,
+        sub: r.artistName,
+        cardNum: '',
+        img: r.artworkUrl100 ? r.artworkUrl100.replace('100x100bb', '600x600bb') : '',
+        price: 0
+      }));
+    }
+  } catch (e) {}
+
+  if (!options.length) {
+    pickerBox.innerHTML = `<div class="muted" style="font-size:12px;padding:8px 0">Geen andere drukken gevonden. Pas eventueel de titel of setnaam aan.</div>`;
+    return;
+  }
+
+  window._versionOptions = options;
+  pickerBox.innerHTML = `
+    <div class="muted" style="font-size:11px;margin-bottom:8px">Tik op de juiste versie om toe te passen:</div>
+    <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;max-height:240px;overflow-y:auto">
+      ${options.map((opt, idx) => `
+        <div onclick="applyVersionOption('${id}', ${idx})" style="background:#0b0f17;border:1px solid rgba(255,255,255,.1);border-radius:10px;padding:6px;cursor:pointer;text-align:center">
+          ${opt.img ? `<img src="${opt.img}" style="width:100%;height:88px;object-fit:contain;border-radius:6px">` : '<div style="height:88px;display:flex;align-items:center;justify-content:center">🃏</div>'}
+          <div style="font-size:10px;font-weight:700;margin-top:4px;line-height:1.2">${opt.label}</div>
+          ${opt.price > 0 ? `<div style="font-size:10px;color:var(--gold);margin-top:2px">€${opt.price}</div>` : ''}
+        </div>
+      `).join('')}
+    </div>
+  `;
+};
+
+window.applyVersionOption = function(id, optIdx) {
+  const item = ITEMS.find(x => x.id === id);
+  const opt = window._versionOptions?.[optIdx];
+  if (!item || !opt) return;
+  if (opt.img) item.img = opt.img;
+  if (opt.sub) item.sub = opt.sub;
+  if (opt.cardNum) item.cardNum = opt.cardNum;
+  if (opt.price > 0) item.val = opt.price;
+  saveItems();
+  renderVault();
+  openDetailModal(id);
+  showToast('Juiste versie geselecteerd!');
+};
 
 // ==========================================
 // RENDER KIOSK
@@ -353,7 +519,7 @@ function getFilteredItems() {
       matchCat = item.cat === ACTIVE_CAT;
     }
 
-    const hay = `${item.title} ${item.sub} ${item.badge} ${item.loc} ${item.note}`.toLowerCase();
+    const hay = `${item.title} ${item.sub} ${item.badge} ${item.loc} ${item.note} ${item.cardNum || ''}`.toLowerCase();
     const matchSearch = !SEARCH_QUERY || hay.includes(SEARCH_QUERY);
     return matchCat && matchSearch;
   });
@@ -381,7 +547,7 @@ function renderVault() {
         </div>
         <div class="card-body">
           <div class="card-title">${item.title}</div>
-          <div class="card-sub">${item.sub || ''}</div>
+          <div class="card-sub">${item.sub || ''}${item.cardNum ? ` • #${item.cardNum}` : ''}</div>
           <div class="card-loc">📍 ${item.loc || 'Collectie'}</div>
         </div>
       </article>
@@ -416,7 +582,6 @@ document.getElementById('searchInput').oninput = (e) => {
   renderVault();
 };
 
-// Live Sync ververst nu altijd alle afbeeldingen opnieuw
 document.getElementById('btnSyncLive').onclick = () => syncAllVisibleItems(true);
 
 document.getElementById('btnRandomPick').onclick = () => {
@@ -462,7 +627,13 @@ window.openDetailModal = function(id) {
     </div>
     ${visualHtml}
     <h2 style="text-align:center">${item.title}</h2>
-    <div class="muted" style="text-align:center;font-size:13px;margin-top:4px">${item.sub || ''}</div>
+    <div class="muted" style="text-align:center;font-size:13px;margin-top:4px">${item.sub || ''}${item.cardNum ? ` • #${item.cardNum}` : ''}</div>
+
+    <div style="text-align:center;margin-top:10px">
+      <button class="btn-glass" style="font-size:12px;padding:6px 12px" onclick="openVersionPicker('${item.id}')">🎨 Kies andere versie / druk</button>
+    </div>
+    <div id="versionPickerBox" style="display:none;margin-top:10px;padding:10px;background:rgba(255,255,255,.03);border-radius:12px;border:1px solid var(--border)"></div>
+
     <div class="detail-meta">
       <div>📍 <b>Opslaglocatie:</b> ${item.loc || 'Niet opgegeven'}</div>
       <div style="display:flex;align-items:center;gap:8px">
@@ -484,7 +655,7 @@ window.openDetailModal = function(id) {
     </div>
     <div style="display:flex;justify-content:space-between;gap:8px;margin-top:14px;flex-wrap:wrap">
       <button style="color:#f87171;border-color:rgba(248,113,113,.35)" onclick="deleteItem('${item.id}')">🗑️ Verwijderen</button>
-      <button class="btn-glass" onclick="refreshSingleItem('${item.id}')">🔄 Zoek nieuw beeld/prijs</button>
+      <button class="btn-glass" onclick="refreshSingleItem('${item.id}')">🔄 Herlaad prijs &amp; beeld</button>
       <button class="btn-gold" onclick="document.getElementById('detailModal').style.display='none'">Sluiten</button>
     </div>
   `;
@@ -496,11 +667,11 @@ window.changeItemCat = async function(id, newCat) {
   if (!item) return;
   item.cat = newCat;
   item.img = '';
-  await fetchItemArtAndPrice(item, false);
+  await fetchItemArtAndPrice(item, true);
   saveItems();
   renderVault();
   openDetailModal(id);
-  showToast('Categorie & afbeelding bijgewerkt!');
+  showToast('Categorie & versie bijgewerkt!');
 };
 
 window.updateItemPrice = function(id) {
@@ -516,7 +687,7 @@ window.refreshSingleItem = async function(id) {
   const item = ITEMS.find(x => x.id === id);
   if (!item) return;
   item.img = '';
-  showToast('Nieuw beeld & prijs ophalen...');
+  showToast('Juiste versie & prijs ophalen...');
   await fetchItemArtAndPrice(item, true);
   saveItems();
   renderVault();
@@ -654,7 +825,7 @@ document.getElementById('smartImportFile').onchange = async (e) => {
           loc: isVinyl ? 'Platenkast (Discogs)' : 'Collectr Portfolio',
           img,
           note: 'Geïmporteerd via JSON',
-          livePrice: !/psa|bgs|cgc/i.test(String(grade))
+          livePrice: price === 0 && !/psa|bgs|cgc/i.test(String(grade))
         });
         added++;
       });
@@ -702,7 +873,7 @@ document.getElementById('smartImportFile').onchange = async (e) => {
             loc: 'Curver-box / Collectr',
             img: '',
             note: 'Geïmporteerd uit Collectr CSV',
-            livePrice: !/psa|bgs|cgc/i.test(badge)
+            livePrice: val === 0 && !/psa|bgs|cgc/i.test(badge)
           });
           added++;
         } else {
@@ -756,7 +927,7 @@ document.getElementById('btnSaveToken').onclick = () => {
   if (tok) localStorage.setItem(TOKEN_KEY, tok);
   else localStorage.removeItem(TOKEN_KEY);
   document.getElementById('toolsModal').style.display = 'none';
-  syncAllVisibleItems(true);
+  syncAllVisibleItems(false);
 };
 
 document.getElementById('btnExportJson').onclick = () => {
