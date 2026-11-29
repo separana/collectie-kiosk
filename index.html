@@ -7,7 +7,7 @@
   <meta name="theme-color" content="#090b0f">
   <link rel="manifest" href="manifest.json">
   <link rel="icon" type="image/jpeg" href="icon.jpg">
-  <link rel="stylesheet" href="style.css?v=1">
+  <link rel="stylesheet" href="style.css?v=2">
 </head>
 <body>
   <header class="vault-header">
@@ -42,22 +42,20 @@
           <span>🔍</span>
           <input id="searchInput" type="search" placeholder="Zoek op artiest, kaart, game of locatie...">
         </div>
+        <button id="btnSyncLive" class="btn-glass" title="Haal live afbeeldingen en prijzen op">🔄 Live Sync</button>
         <button id="btnRandomPick" class="btn-gold">🎲 Kies voor vanavond</button>
-        <button id="btnOpenAdd" class="btn-glass">+ Toevoegen</button>
-        <button id="btnOpenTools" class="btn-glass" title="Discogs CSV & Backup">⚙️</button>
+        <button id="btnOpenAdd" class="btn-glass">+ Nieuw</button>
+        <button id="btnOpenTools" class="btn-glass" title="Collectr / Discogs Import & Backup">⚙️</button>
       </div>
     </div>
   </header>
 
   <main class="wrap">
-    <!-- SPOTLIGHT BANNER (verschijnt bij Random Pick) -->
     <div id="spotlightBox" class="spotlight-card" style="display:none"></div>
-
-    <!-- VISUELE KIOSK GRID -->
     <div id="vaultGrid" class="vault-grid"></div>
   </main>
 
-  <!-- DETAIL & VINYL SPIN MODAL -->
+  <!-- DETAIL & BEWERK MODAL -->
   <div id="detailModal" class="modal-backdrop" style="display:none">
     <div class="modal-card detail-modal" id="detailContent"></div>
   </div>
@@ -78,23 +76,23 @@
           </select>
         </label>
         <label>Titel / Kaart / Game
-          <input id="inpTitle" type="text" placeholder="bv. Favourite Worst Nightmare">
+          <input id="inpTitle" type="text" placeholder="bv. Favourite Worst Nightmare of Charizard">
         </label>
         <label>Artiest / Set / Systeem
-          <input id="inpSub" type="text" placeholder="bv. Arctic Monkeys (2007)">
+          <input id="inpSub" type="text" placeholder="bv. Arctic Monkeys / Base Set">
         </label>
         <div class="form-row-2">
           <label>Badge / Grade / Staat
             <input id="inpBadge" type="text" placeholder="bv. LP • Mint / PSA 10 / CIB">
           </label>
-          <label>Geschatte Waarde (€)
-            <input id="inpVal" type="number" placeholder="35">
+          <label>Waarde (€)
+            <input id="inpVal" type="number" step="0.01" placeholder="35">
           </label>
         </div>
         <label>Opslaglocatie in huis
           <input id="inpLoc" type="text" placeholder="bv. Platenkast woonkamer / Curver-box">
         </label>
-        <label>Afbeelding URL (laat leeg om hoes automatisch te zoeken)
+        <label>Afbeelding URL (laat leeg om automatisch te zoeken)
           <input id="inpImg" type="url" placeholder="https://...">
         </label>
         <label>Persoonlijke notitie
@@ -102,40 +100,47 @@
         </label>
       </div>
       <div class="modal-actions">
-        <button id="btnAutoCover" class="btn-glass">🖼️ Zoek hoes automatisch</button>
+        <button id="btnAutoCover" class="btn-glass">🖼️ Zoek afbeelding &amp; prijs</button>
         <button id="btnSaveItem" class="btn-gold">Opslaan in Vault</button>
       </div>
     </div>
   </div>
 
-  <!-- DISCOGS CSV & BACKUP MODAL -->
+  <!-- COLLECTR / DISCOGS IMPORT & LIVE API SETTINGS MODAL -->
   <div id="toolsModal" class="modal-backdrop" style="display:none">
     <div class="modal-card">
       <div class="modal-head">
-        <h2>Discogs Import &amp; Backup</h2>
+        <h2>Import (Collectr &amp; Discogs) &amp; Live Prijzen</h2>
         <button class="icon-close" data-close="toolsModal">✕</button>
       </div>
-      <p class="muted" style="font-size:13px;line-height:1.5">
-        Exporteer op Discogs je collectie als <b>CSV</b> en laad het bestand hieronder in. De kiosk zet al je platen direct klaar in je vinylbak.
+
+      <p class="muted" style="font-size:13px;line-height:1.45;margin-top:0">
+        Importeer direct een <b>.json</b> of <b>.csv</b> export uit <b>Collectr</b> (TCG) of <b>Discogs</b> (Vinyl). De app herkent het formaat automatisch.
       </p>
+
       <div class="tool-block">
         <label class="file-drop">
-          <span>📥 Selecteer Discogs <b>collection.csv</b></span>
-          <input id="discogsFile" type="file" accept=".csv" style="display:none">
+          <span>📥 Importeer <b>Collectr</b> of <b>Discogs</b> (.json / .csv)</span>
+          <input id="smartImportFile" type="file" accept=".json,.csv" style="display:none">
         </label>
       </div>
-      <div class="tool-block" style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px">
-        <button id="btnExportJson" class="btn-glass" style="flex:1">💾 Exporteer Backup (JSON)</button>
-        <label class="btn-glass" style="flex:1;text-align:center;cursor:pointer">
-          📂 Herstel Backup
-          <input id="importJsonFile" type="file" accept=".json" style="display:none">
+
+      <div class="form-grid" style="margin-top:14px;padding-top:14px;border-top:1px solid rgba(255,255,255,.08)">
+        <label>Optioneel: Discogs Personal Access Token (voor live Vinyl mediaanprijzen in €)
+          <input id="inpDiscogsToken" type="password" placeholder="Plak je gratis Discogs token (Settings → Developers)">
         </label>
+        <button id="btnSaveToken" class="btn-glass">🔑 Token opslaan &amp; prijzen verversen</button>
+      </div>
+
+      <div class="tool-block" style="display:flex;gap:8px;flex-wrap:wrap;margin-top:14px;padding-top:14px;border-top:1px solid rgba(255,255,255,.08)">
+        <button id="btnExportJson" class="btn-glass" style="flex:1">💾 Exporteer Vault Backup</button>
+        <button id="btnResetStarter" class="btn-glass" style="color:#f87171">↺ Herstel standaardlijst</button>
       </div>
     </div>
   </div>
 
   <div id="toast" class="toast"></div>
-  <script src="script.js?v=1" defer></script>
+  <script src="script.js?v=2" defer></script>
   <script>
     if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js');
   </script>
