@@ -419,3 +419,150 @@ document.getElementById('smartImportFile').onchange = async (e) => {
         raw = raw.items || raw.cards || raw.releases || raw.collection || raw.data || [];
       }
       raw.forEach((row, idx) => {
+        if (row.cat && row.title && row.id) {
+          ITEMS.unshift({ ...row, id: 'imp_' + Date.now() + '_' + idx });
+          added++;
+          return;
+        }
+        const name = row.productName || row.cardName || row.name || row.title || row.basic_information?.title;
+        if (!name) return;
+        const isVinyl = !!(row.basic_information || row.artists || row.artist);
+        const sub = isVinyl
+          ? (row.basic_information?.artists?.map(a => a.name).join(', ') || row.artist || '')
+          : (row.setName || row.set || row.categoryName || 'TCG Collectr');
+        const grade = row.grade || row.condition || (isVinyl ? 'Vinyl' : 'Raw');
+        const price = parseFloat(String(row.marketPrice || row.price || row.value || 0).replace(/[^0-9.,]/g, '').replace(',', '.')) || 0;
+        const img = row.imageUrl || row.image || row.basic_information?.cover_image || '';
+
+        ITEMS.unshift({
+          id: 'json_' + Date.now() + '_' + idx,
+          cat: isVinyl ? 'vinyl' : 'tcg',
+          title: name,
+          sub,
+          badge: String(grade),
+          val: price,
+          loc: isVinyl ? 'Platenkast (Discogs)' : 'Collectr Portfolio',
+          img,
+          note: 'Geïmporteerd via JSON',
+          livePrice: !/psa|bgs|cgc/i.test(String(grade))
+        });
+        added++;
+      });
+    } else {
+      // 2. CSV Import (Discogs CSV of Collectr CSV — ondersteunt , en ;)
+      const lines = text.split(/\r?\n/).filter(l => l.trim().length > 0);
+      if (lines.length < 2) {
+        e.target.value = '';
+        return showToast('Geen rijen gevonden in dit CSV-bestand.');
+      }
+
+      const sep = (lines[0].split(';').length > lines[0].split(',').length) ? ';' : ',';
+      const headers = parseCsvLine(lines[0], sep).map(h => h.toLowerCase());
+
+      const isDiscogs = headers.includes('artist') && headers.includes('title');
+      const isCollectr = !isDiscogs && headers.some(h => h.includes('product name') || h.includes('set') || h.includes('grade'));
+
+      for (let i = 1; i < lines.length; i++) {
+        const cols = parseCsvLine(lines[i], sep);
+
+        if (isCollectr) {
+          const iName = headers.findIndex(h => h.includes('product name') || h === 'name');
+          const iSet = headers.findIndex(h => h === 'set' || h.includes('set name'));
+          const iGrade = headers.findIndex(h => h.includes('grade') || h.includes('condition'));
+          const iVal = headers.findIndex(h => h.includes('market') || h.includes('price') || h.includes('value'));
+          const title = cols[iName] || '';
+          if (!title) continue;
+          const badge = cols[iGrade] || 'TCG';
+          const val = parseFloat((cols[iVal] || '0').replace(/[^0-9.,]/g, '').replace(',', '.')) || 0;
+
+          ITEMS.unshift({
+            id: 'col_' + Date.now() + '_' + i,
+            cat: 'tcg',
+            title,
+            sub: cols[iSet] || 'Collectr',
+            badge,
+            val,
+            loc: 'Curver-box / Collectr',
+            img: '',
+            note: 'Geïmporteerd uit Collectr CSV',
+            livePrice: !/psa|bgs|cgc/i.test(badge)
+          });
+          added++;
+        } else {
+          // Discogs CSV
+          const iArtist = headers.findIndex(h => h === 'artist' || h.includes('artist'));
+          const iTitle = headers.findIndex(h => h === 'title' || h.includes('title'));
+          const iFormat = headers.findIndex(h => h === 'format' || h.includes('format'));
+          const iYear = headers.findIndex(h => h === 'released' || h.includes('year'));
+          const iRelId = headers.findIndex(h => h === 'release_id');
+          const iFolder = headers.findIndex(h => h.includes('folder'));
+
+          const title = cols[iTitle] || '';
+          if (!title) continue;
+          const artist = cols[iArtist] || 'Onbekende artiest';
+          const year = cols[iYear] && cols[iYear] !== '0' ? ` • ${cols[iYear]}` : '';
+          const folder = (iFolder >= 0 && cols[iFolder] && cols[iFolder] !== 'Uncategorized') ? ` (${cols[iFolder]})` : '';
+
+          ITEMS.unshift({
+            id: 'dg_' + Date.now() + '_' + i,
+            cat: 'vinyl',
+            title,
+            sub: `${artist}${year}`,
+            badge: cols[iFormat] || 'Vinyl',
+            val: 0,
+            loc: `Platenkast${folder}`,
+            img: '',
+            discogsReleaseId: iRelId >= 0 ? cols[iRelId] : '',
+            note: 'Geïmporteerd uit Discogs',
+            livePrice: true
+          });
+          added++;
+        }
+      }
+    }
+
+    e.target.value = '';
+    if (added === 0) {
+      return showToast('0 items herkend. Controleer het bestand.');
+    }
+
+    saveItems();
+    renderVault();
+    document.getElementById('toolsModal').style.display = 'none';
+    showToast(`${added} items geïmporteerd! Hoezen worden opgehaald...`);
+    syncAllVisibleItems(false);
+  } catch (err) {
+    e.target.value = '';
+    showToast('Fout bij lezen bestand: ' + err.message);
+  }
+};
+
+document.getElementById('btnSaveToken').onclick = () => {
+  const tok = document.getElementById('inpDiscogsToken').value.trim();
+  if (tok) localStorage.setItem(TOKEN_KEY, tok);
+  else localStorage.removeItem(TOKEN_KEY);
+  document.getElementById('toolsModal').style.display = 'none';
+  syncAllVisibleItems(true);
+};
+
+document.getElementById('btnExportJson').onclick = () => {
+  const blob = new Blob([JSON.stringify(ITEMS, null, 2)], { type: 'application/json' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'de-wolf-vault-backup.json';
+  a.click();
+};
+
+document.getElementById('btnResetStarter').onclick = () => {
+  ITEMS = [...STARTER_VAULT];
+  saveItems();
+  renderVault();
+  syncAllVisibleItems(false);
+  document.getElementById('toolsModal').style.display = 'none';
+};
+
+// Init
+renderVault();
+if (ITEMS.some(it => !it.img && (it.cat === 'vinyl' || it.cat === 'tcg'))) {
+  syncAllVisibleItems(false);
+}
