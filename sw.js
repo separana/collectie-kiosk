@@ -1,5 +1,5 @@
-const CACHE = 'de-wolf-vault-v11';
-const ASSETS = ['./', './index.html', './style.css?v=11', './script.js?v=11', './manifest.json'];
+const CACHE = 'de-wolf-vault-v12';
+const ASSETS = ['./', './index.html', './style.css?v=12', './script.js?v=12', './manifest.json'];
 
 self.addEventListener('install', e => {
   self.skipWaiting();
