@@ -7,7 +7,7 @@
   <meta name="theme-color" content="#090b0f">
   <link rel="manifest" href="manifest.json">
   <link rel="icon" type="image/jpeg" href="icon.jpg">
-  <link rel="stylesheet" href="style.css?v=9">
+  <link rel="stylesheet" href="style.css?v=10">
 </head>
 <body>
   <header class="vault-header">
@@ -37,7 +37,7 @@
         <button class="pill" data-cat="retro">🕹️ Retro &amp; Arcade</button>
       </div>
 
-      <!-- SUBFILTER VOOR TCG (Pokémon / Yu-Gi-Oh! / MTG) -->
+      <!-- SUBFILTER VOOR TCG -->
       <div id="tcgSubBar" class="sub-filter-bar" style="display:none">
         <button class="sub-pill active" data-subcat="all">Alle TCG</button>
         <button class="sub-pill" data-subcat="pokemon">⚡ Pokémon</button>
@@ -45,10 +45,13 @@
         <button class="sub-pill" data-subcat="mtg">🧙‍♂️ Magic (MTG)</button>
       </div>
 
+      <!-- DYNAMISCHE SUBFILTER VOOR RETRO CONSOLES -->
+      <div id="retroSubBar" class="sub-filter-bar" style="display:none"></div>
+
       <div class="action-bar">
         <div class="search-wrap">
           <span>🔍</span>
-          <input id="searchInput" type="search" placeholder="Zoek op artiest, kaart, set, game of locatie...">
+          <input id="searchInput" type="search" placeholder="Zoek op artiest, kaart, set, console, game of locatie...">
         </div>
         <button id="btnSyncLive" class="btn-glass" title="Haal live afbeeldingen en prijzen op">🔄 Live Sync</button>
         <button id="btnRandomPick" class="btn-gold">🎲 Kies voor vanavond</button>
@@ -82,31 +85,31 @@
             <option value="pokemon">⚡ TCG – Pokémon</option>
             <option value="yugioh">🐉 TCG – Yu-Gi-Oh!</option>
             <option value="mtg">🧙‍♂️ TCG – Magic: The Gathering</option>
-            <option value="retro">🕹️ Retro Game / Hardware</option>
+            <option value="retro">🕹️ Retro Game / Console / Arcade</option>
           </select>
         </label>
         <label>Titel / Kaartnaam / Game
-          <input id="inpTitle" type="text" placeholder="bv. Rayquaza Gold Star, Cyber End Dragon of Valgavoth">
+          <input id="inpTitle" type="text" placeholder="bv. Pokémon SoulSilver, Rayquaza Gold Star, PS3 Fat">
         </label>
-        <label>Artiest / Setnaam / Systeem
-          <input id="inpSub" type="text" placeholder="bv. EX Deoxys / Cybernetic Revolution / Duskmourn">
+        <label>Artiest / Setnaam / Console
+          <input id="inpSub" type="text" placeholder="bv. Nintendo DS / Game Boy Color / PlayStation 3 / EX Deoxys">
         </label>
         <div class="form-row-2">
           <label>Badge / Grade / Staat
-            <input id="inpBadge" type="text" placeholder="bv. PSA 10 / Ultimate / Foil">
+            <input id="inpBadge" type="text" placeholder="bv. CIB / Console / PSA 10">
           </label>
           <label>Waarde (€)
             <input id="inpVal" type="number" step="0.01" placeholder="35">
           </label>
         </div>
         <label>Opslaglocatie in huis
-          <input id="inpLoc" type="text" placeholder="bv. Curver-box archiefkast / Commander deck">
+          <input id="inpLoc" type="text" placeholder="bv. Retro vitrine / Speelkamer">
         </label>
         <label>Afbeelding URL (laat leeg om automatisch te zoeken)
           <input id="inpImg" type="url" placeholder="https://...">
         </label>
         <label>Persoonlijke notitie
-          <input id="inpNote" type="text" placeholder="bv. 1st Edition / Commander deck">
+          <input id="inpNote" type="text" placeholder="bv. Inclusief Pokéwalker">
         </label>
       </div>
       <div class="modal-actions">
@@ -150,7 +153,7 @@
   </div>
 
   <div id="toast" class="toast"></div>
-  <script src="script.js?v=9" defer></script>
+  <script src="script.js?v=10" defer></script>
   <script>
     if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js');
   </script>
