@@ -140,7 +140,7 @@ button:active{transform:scale(.96)}
 }
 .art-box img{width:100%;height:100%;object-fit:cover;transition:transform .4s ease}
 .art-box.tcg-contain img{object-fit:contain;padding:10px;background:#0b0f17}
-.art-box.console-contain img{object-fit:contain;padding:18px;background:radial-gradient(circle, #1e293b 0%, #0b0f17 85%)}
+.art-box.console-contain img{object-fit:contain;padding:16px;background:radial-gradient(circle, #1e293b 0%, #0b0f17 85%)}
 .kiosk-card:hover .art-box img{transform:scale(1.05)}
 .art-fallback{font-size:46px;opacity:.85}
 
@@ -156,6 +156,14 @@ button:active{transform:scale(.96)}
   border:1px solid rgba(52,211,153,.4);color:var(--emerald);
   font-size:10px;font-weight:800;padding:3px 7px;border-radius:8px
 }
+.console-edit-btn{
+  position:absolute;top:9px;right:9px;z-index:4;
+  background:rgba(9,11,15,.86);backdrop-filter:blur(8px);
+  border:1px solid rgba(255,255,255,.2);color:#f8fafc;
+  font-size:12px;padding:4px 8px;border-radius:8px;line-height:1
+}
+.console-edit-btn:hover{border-color:var(--gold);color:var(--gold)}
+
 .badge-val{
   position:absolute;bottom:9px;right:9px;
   background:rgba(9,11,15,.86);backdrop-filter:blur(8px);
