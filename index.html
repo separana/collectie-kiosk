@@ -7,7 +7,7 @@
   <meta name="theme-color" content="#090b0f">
   <link rel="manifest" href="manifest.json">
   <link rel="icon" type="image/jpeg" href="icon.jpg">
-  <link rel="stylesheet" href="style.css?v=11">
+  <link rel="stylesheet" href="style.css?v=12">
 </head>
 <body>
   <header class="vault-header">
@@ -61,7 +61,7 @@
           <span>🔍</span>
           <input id="searchInput" type="search" placeholder="Zoek op artiest, kaart, set, console, game of locatie...">
         </div>
-        <button id="btnSyncLive" class="btn-glass" title="Haal live afbeeldingen en prijzen op">🔄 Live Sync</button>
+        <button id="btnSyncLive" class="btn-glass" title="Zoek opnieuw naar ontbrekende hoezen en prijzen">🔄 Live Sync</button>
         <button id="btnRandomPick" class="btn-gold">🎲 Kies voor vanavond</button>
         <button id="btnOpenAdd" class="btn-glass">+ Nieuw</button>
         <button id="btnOpenTools" class="btn-glass" title="Import (Steam Deck / Collectr / Discogs) & API's">⚙️</button>
@@ -75,7 +75,7 @@
     <div id="vaultGrid" class="vault-grid"></div>
   </main>
 
-  <!-- DETAIL & BEWERK MODAL -->
+  <!-- DETAIL & BEWERK MODAL (ITEMS EN CONSOLES) -->
   <div id="detailModal" class="modal-backdrop" style="display:none">
     <div class="modal-card detail-modal" id="detailContent"></div>
   </div>
@@ -98,10 +98,10 @@
             <option value="console">🎮 Nieuwe Console / Systeem</option>
           </select>
         </label>
-        <label id="lblTitle">Titel / Kaartnaam / Game / Consolenaam
+        <label>Titel / Kaartnaam / Game / Consolenaam
           <input id="inpTitle" type="text" placeholder="bv. Pokémon SoulSilver of Steam Deck – GameCube">
         </label>
-        <label id="lblSub">Artiest / Setnaam / Console
+        <label>Artiest / Setnaam / Console
           <input id="inpSub" type="text" placeholder="bv. Nintendo DS / Steam Deck – PlayStation 2 / EX Deoxys">
         </label>
         <div class="form-row-2">
@@ -149,12 +149,12 @@
       </div>
 
       <p class="muted" style="font-size:13px;line-height:1.45;margin-top:0">
-        Importeer direct <b>steamdeck-roms.json</b>, een <b>Collectr</b>-export (Pokémon, Yu-Gi-Oh! &amp; MTG) of <b>Discogs</b> (Vinyl). Dubbele items worden automatisch overgeslagen.
+        Importeer direct <b>steamdeck-roms.json</b>, een <b>Collectr</b>-export (Pokémon, Yu-Gi-Oh! &amp; MTG), <b>Discogs</b> (Vinyl) of een eerdere Vault-backup. Dubbele items worden automatisch overgeslagen.
       </p>
 
       <div class="tool-block">
         <label class="file-drop">
-          <span>📥 Importeer <b>Steam Deck</b>, <b>Collectr</b> of <b>Discogs</b> (.json / .csv)</span>
+          <span>📥 Importeer <b>Steam Deck</b>, <b>Collectr</b>, <b>Discogs</b> of <b>Backup</b> (.json / .csv)</span>
           <input id="smartImportFile" type="file" accept=".json,.csv" style="display:none">
         </label>
       </div>
@@ -166,21 +166,21 @@
         <label>Optioneel: Discogs Personal Access Token (voor live Vinyl prijzen in €)
           <input id="inpDiscogsToken" type="password" placeholder="Plak je Discogs token">
         </label>
-        <button id="btnSaveKeys" class="btn-glass">🔑 Keys opslaan &amp; covers verversen</button>
+        <button id="btnSaveKeys" class="btn-glass">🔑 Keys opslaan &amp; ontbrekende covers zoeken</button>
       </div>
 
       <div class="tool-block" style="display:flex;gap:8px;flex-wrap:wrap;margin-top:14px;padding-top:14px;border-top:1px solid rgba(255,255,255,.08)">
-        <button id="btnExportJson" class="btn-glass" style="flex:1">💾 Exporteer Vault Backup</button>
+        <button id="btnExportJson" class="btn-glass" style="flex:1">💾 Exporteer Volledige Backup</button>
         <button id="btnResetStarter" class="btn-glass" style="color:#f87171">↺ Herstel standaardlijst</button>
       </div>
     </div>
   </div>
 
   <div id="toast" class="toast"></div>
-  <script src="script.js?v=11" defer></script>
+  <script src="script.js?v=12" defer></script>
   <script>
     if ('serviceWorker' in navigator) {
-      navigator.serviceWorker.register('./sw.js?v=11').then(reg => reg.update());
+      navigator.serviceWorker.register('./sw.js?v=12').then(reg => reg.update());
     }
   </script>
 </body>
