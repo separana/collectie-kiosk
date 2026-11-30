@@ -1,11 +1,11 @@
-// Geverifieerde hardwarefoto's voor al jouw consoles
+// Basisprofielen voor jouw consoles + Wikipedia-paginatitels voor automatische echte hardwarefoto's
 const CONSOLE_PROFILES = [
   {
     name: 'PlayStation 1',
     type: 'physical',
     loc: 'Retro opstelling',
     badge: 'Fysieke Console',
-    img: 'https://upload.wikimedia.org/wikipedia/commons/thumb/9/95/PSX-Console-wController.png/640px-PSX-Console-wController.png',
+    wikiPage: 'PlayStation (console)',
     libretroDir: 'Sony - PlayStation',
     rawgPlatform: 27
   },
@@ -14,7 +14,7 @@ const CONSOLE_PROFILES = [
     type: 'physical',
     loc: 'Woonkamer / Speelkamer',
     badge: 'PS3 Fat • Console',
-    img: 'https://upload.wikimedia.org/wikipedia/commons/thumb/d/d3/Sony-PlayStation-3-2001A-wController-L.jpg/640px-Sony-PlayStation-3-2001A-wController-L.jpg',
+    wikiPage: 'PlayStation 3',
     libretroDir: 'Sony - PlayStation 3',
     rawgPlatform: 16
   },
@@ -23,7 +23,7 @@ const CONSOLE_PROFILES = [
     type: 'physical',
     loc: 'Woonkamer / Speelkamer',
     badge: 'Fysieke Console',
-    img: 'https://upload.wikimedia.org/wikipedia/commons/thumb/8/8c/PS4-Console-wDS4.png/640px-PS4-Console-wDS4.png',
+    wikiPage: 'PlayStation 4',
     libretroDir: '',
     rawgPlatform: 18
   },
@@ -32,7 +32,7 @@ const CONSOLE_PROFILES = [
     type: 'physical',
     loc: 'Retro vitrine (Transparant Paars)',
     badge: 'Handheld • GBC',
-    img: 'https://upload.wikimedia.org/wikipedia/commons/thumb/7/76/Nintendo-Game-Boy-Color-FL.jpg/640px-Nintendo-Game-Boy-Color-FL.jpg',
+    wikiPage: 'Game Boy Color',
     libretroDir: 'Nintendo - Game Boy Color',
     rawgPlatform: 43
   },
@@ -41,7 +41,7 @@ const CONSOLE_PROFILES = [
     type: 'physical',
     loc: 'Retro vitrine',
     badge: 'Handheld • GBA',
-    img: 'https://upload.wikimedia.org/wikipedia/commons/thumb/7/7d/Nintendo-Game-Boy-Advance-Purple-FL.jpg/640px-Nintendo-Game-Boy-Advance-Purple-FL.jpg',
+    wikiPage: 'Game Boy Advance',
     libretroDir: 'Nintendo - Game Boy Advance',
     rawgPlatform: 24
   },
@@ -50,7 +50,7 @@ const CONSOLE_PROFILES = [
     type: 'physical',
     loc: 'Retro vitrine',
     badge: 'Handheld • NDS',
-    img: 'https://upload.wikimedia.org/wikipedia/commons/thumb/a/a3/Nintendo-DS-Fat-Blue.jpg/640px-Nintendo-DS-Fat-Blue.jpg',
+    wikiPage: 'Nintendo DS',
     libretroDir: 'Nintendo - Nintendo DS',
     rawgPlatform: 9
   },
@@ -59,7 +59,7 @@ const CONSOLE_PROFILES = [
     type: 'physical',
     loc: 'Speelkamer',
     badge: 'Flipperkast & Pachislo',
-    img: 'https://upload.wikimedia.org/wikipedia/commons/thumb/7/76/Pinball_machine.jpg/640px-Pinball_machine.jpg',
+    wikiPage: 'Pinball',
     libretroDir: 'MAME',
     rawgPlatform: ''
   },
@@ -68,7 +68,7 @@ const CONSOLE_PROFILES = [
     type: 'steamdeck',
     loc: 'Steam Deck (Emulation)',
     badge: 'Emulator • N64',
-    img: 'https://upload.wikimedia.org/wikipedia/commons/thumb/0/02/N64-Console-Set.png/640px-N64-Console-Set.png',
+    wikiPage: 'Nintendo 64',
     libretroDir: 'Nintendo - Nintendo 64',
     rawgPlatform: 83
   },
@@ -77,61 +77,26 @@ const CONSOLE_PROFILES = [
     type: 'steamdeck',
     loc: 'Steam Deck (Emulation)',
     badge: 'Emulator • PS2',
-    img: 'https://upload.wikimedia.org/wikipedia/commons/thumb/1/1c/PS2-Versions.png/640px-PS2-Versions.png',
+    wikiPage: 'PlayStation 2',
     libretroDir: 'Sony - PlayStation 2',
     rawgPlatform: 15
   }
 ];
 
 const EXTRA_CONSOLE_META = {
-  'Steam Deck – SNES': {
-    type: 'steamdeck',
-    img: 'https://upload.wikimedia.org/wikipedia/commons/thumb/3/31/SNES-Mod1-Console-Set.jpg/640px-SNES-Mod1-Console-Set.jpg',
-    libretroDir: 'Nintendo - Super Nintendo Entertainment System',
-    rawgPlatform: 79
-  },
-  'Steam Deck – NES': {
-    type: 'steamdeck',
-    img: 'https://upload.wikimedia.org/wikipedia/commons/thumb/8/82/NES-Console-Set.jpg/640px-NES-Console-Set.jpg',
-    libretroDir: 'Nintendo - Nintendo Entertainment System',
-    rawgPlatform: 49
-  },
-  'Steam Deck – PSP': {
-    type: 'steamdeck',
-    img: 'https://upload.wikimedia.org/wikipedia/commons/thumb/4/46/Psp-1000.jpg/640px-Psp-1000.jpg',
-    libretroDir: 'Sony - PlayStation Portable',
-    rawgPlatform: 17
-  },
-  'Steam Deck – GameCube': {
-    type: 'steamdeck',
-    img: 'https://upload.wikimedia.org/wikipedia/commons/thumb/d/d1/GameCube-Set.jpg/640px-GameCube-Set.jpg',
-    libretroDir: 'Nintendo - GameCube',
-    rawgPlatform: 105
-  },
-  'Steam Deck – Nintendo 3DS': {
-    type: 'steamdeck',
-    img: 'https://upload.wikimedia.org/wikipedia/commons/thumb/0/0a/Nintendo-3DS-AquaOpen.jpg/640px-Nintendo-3DS-AquaOpen.jpg',
-    libretroDir: 'Nintendo - Nintendo 3DS',
-    rawgPlatform: 8
-  },
-  'Steam Deck – Wii': {
-    type: 'steamdeck',
-    img: 'https://upload.wikimedia.org/wikipedia/commons/thumb/1/14/Wii-console.jpg/640px-Wii-console.jpg',
-    libretroDir: 'Nintendo - Wii',
-    rawgPlatform: 11
-  },
-  'Steam Deck – Sega Mega Drive': {
-    type: 'steamdeck',
-    img: 'https://upload.wikimedia.org/wikipedia/commons/thumb/a/a1/Sega-Mega-Drive-JP-Mk1-Console-Set.jpg/640px-Sega-Mega-Drive-JP-Mk1-Console-Set.jpg',
-    libretroDir: 'Sega - Mega Drive - Genesis',
-    rawgPlatform: 167
-  },
-  'Steam Deck – Dreamcast': {
-    type: 'steamdeck',
-    img: 'https://upload.wikimedia.org/wikipedia/commons/thumb/8/81/Dreamcast-Console-Set.jpg/640px-Dreamcast-Console-Set.jpg',
-    libretroDir: 'Sega - Dreamcast',
-    rawgPlatform: 106
-  }
+  'Steam Deck – SNES': { type: 'steamdeck', wikiPage: 'Super Nintendo Entertainment System', libretroDir: 'Nintendo - Super Nintendo Entertainment System', rawgPlatform: 79 },
+  'Steam Deck – NES': { type: 'steamdeck', wikiPage: 'Nintendo Entertainment System', libretroDir: 'Nintendo - Nintendo Entertainment System', rawgPlatform: 49 },
+  'Steam Deck – PSP': { type: 'steamdeck', wikiPage: 'PlayStation Portable', libretroDir: 'Sony - PlayStation Portable', rawgPlatform: 17 },
+  'Steam Deck – GameCube': { type: 'steamdeck', wikiPage: 'GameCube', libretroDir: 'Nintendo - GameCube', rawgPlatform: 105 },
+  'Steam Deck – Nintendo 3DS': { type: 'steamdeck', wikiPage: 'Nintendo 3DS', libretroDir: 'Nintendo - Nintendo 3DS', rawgPlatform: 8 },
+  'Steam Deck – Wii': { type: 'steamdeck', wikiPage: 'Wii', libretroDir: 'Nintendo - Wii', rawgPlatform: 11 },
+  'Steam Deck – Sega Mega Drive': { type: 'steamdeck', wikiPage: 'Sega Genesis', libretroDir: 'Sega - Mega Drive - Genesis', rawgPlatform: 167 },
+  'Steam Deck – Dreamcast': { type: 'steamdeck', wikiPage: 'Dreamcast', libretroDir: 'Sega - Dreamcast', rawgPlatform: 106 },
+  'Steam Deck – Game Boy': { type: 'steamdeck', wikiPage: 'Game Boy', libretroDir: 'Nintendo - Game Boy', rawgPlatform: 26 },
+  'Steam Deck – Game Boy Color': { type: 'steamdeck', wikiPage: 'Game Boy Color', libretroDir: 'Nintendo - Game Boy Color', rawgPlatform: 43 },
+  'Steam Deck – Game Boy Advance': { type: 'steamdeck', wikiPage: 'Game Boy Advance', libretroDir: 'Nintendo - Game Boy Advance', rawgPlatform: 24 },
+  'Steam Deck – Nintendo DS': { type: 'steamdeck', wikiPage: 'Nintendo DS', libretroDir: 'Nintendo - Nintendo DS', rawgPlatform: 9 },
+  'Steam Deck – PlayStation 1': { type: 'steamdeck', wikiPage: 'PlayStation (console)', libretroDir: 'Sony - PlayStation', rawgPlatform: 27 }
 };
 
 const STARTER_VAULT = [
@@ -209,6 +174,7 @@ const STARTER_VAULT = [
 
 const STORAGE_KEY = 'de-wolf-vault-v5';
 const CUSTOM_CONSOLES_KEY = 'de-wolf-custom-consoles-v1';
+const CONSOLE_ART_CACHE_KEY = 'de-wolf-console-art-v1';
 const TOKEN_KEY = 'de-wolf-discogs-token';
 const RAWG_KEY = 'de-wolf-rawg-key';
 const TCG_CATS = ['pokemon', 'yugioh', 'mtg', 'tcg'];
@@ -216,10 +182,11 @@ const SYNCABLE_CATS = ['vinyl', 'pokemon', 'yugioh', 'mtg', 'tcg', 'retro'];
 
 let ITEMS = JSON.parse(localStorage.getItem(STORAGE_KEY) || 'null') || [...STARTER_VAULT];
 let CUSTOM_CONSOLES = JSON.parse(localStorage.getItem(CUSTOM_CONSOLES_KEY) || '[]');
+let CONSOLE_ART_CACHE = JSON.parse(localStorage.getItem(CONSOLE_ART_CACHE_KEY) || '{}');
 let ACTIVE_CAT = 'all';
 let ACTIVE_SUBCAT = 'all';
 let ACTIVE_RETRO_FILTER = 'all';
-let SELECTED_CONSOLE = null; // null = toon alle consoles; string = toon games op die console
+let SELECTED_CONSOLE = null;
 let SEARCH_QUERY = '';
 
 const sleep = ms => new Promise(r => setTimeout(r, ms));
@@ -243,6 +210,10 @@ function saveItems() {
 
 function saveCustomConsoles() {
   localStorage.setItem(CUSTOM_CONSOLES_KEY, JSON.stringify(CUSTOM_CONSOLES));
+}
+
+function saveConsoleArtCache() {
+  localStorage.setItem(CONSOLE_ART_CACHE_KEY, JSON.stringify(CONSOLE_ART_CACHE));
 }
 
 function showToast(msg) {
@@ -281,7 +252,6 @@ function normalizeStr(s) {
   return (s || '').toLowerCase().replace(/[^a-z0-9]/g, '');
 }
 
-// Normaliseert consolenaam zodat fysieke consoles en Steam Deck-emulators netjes groeperen
 function normalizeConsoleName(rawSub, loc = '', badge = '') {
   const s = (rawSub || '').trim();
   const low = `${s} ${loc} ${badge}`.toLowerCase();
@@ -322,19 +292,25 @@ function getAllConsoles() {
 
   // 1. Vaste profielen
   for (const c of CONSOLE_PROFILES) {
-    map.set(c.name, { ...c });
+    map.set(c.name, {
+      ...c,
+      img: CONSOLE_ART_CACHE[c.name] || c.img || ''
+    });
   }
 
-  // 2. Zelf toegevoegde consoles
+  // 2. Zelf toegevoegde of aangepaste consoles
   for (const c of CUSTOM_CONSOLES) {
+    const existing = map.get(c.name) || {};
     map.set(c.name, {
+      ...existing,
       name: c.name,
-      type: c.name.toLowerCase().startsWith('steam deck') ? 'steamdeck' : (c.type || 'physical'),
-      loc: c.loc || 'Collectie',
-      badge: c.badge || 'Console',
-      img: c.img || '',
-      libretroDir: c.libretroDir || '',
-      rawgPlatform: c.rawgPlatform || ''
+      type: c.name.toLowerCase().startsWith('steam deck') ? 'steamdeck' : (c.type || existing.type || 'physical'),
+      loc: c.loc || existing.loc || 'Collectie',
+      badge: c.badge || existing.badge || 'Console',
+      img: c.img || CONSOLE_ART_CACHE[c.name] || existing.img || '',
+      wikiPage: c.wikiPage || existing.wikiPage || c.name.replace(/^Steam Deck\s*–\s*/i, ''),
+      libretroDir: c.libretroDir || existing.libretroDir || '',
+      rawgPlatform: c.rawgPlatform || existing.rawgPlatform || ''
     });
   }
 
@@ -350,7 +326,8 @@ function getAllConsoles() {
         type: extra.type || (isDeck ? 'steamdeck' : 'physical'),
         loc: isDeck ? 'Steam Deck (Emulation)' : (it.loc || 'Retro collectie'),
         badge: isDeck ? 'Emulator • Steam Deck' : 'Console',
-        img: extra.img || 'https://upload.wikimedia.org/wikipedia/commons/thumb/a/a7/Steam_Deck_front.png/640px-Steam_Deck_front.png',
+        img: CONSOLE_ART_CACHE[cName] || extra.img || '',
+        wikiPage: extra.wikiPage || cName.replace(/^Steam Deck\s*–\s*/i, ''),
         libretroDir: extra.libretroDir || '',
         rawgPlatform: extra.rawgPlatform || ''
       });
@@ -368,6 +345,47 @@ function getConsoleMeta(consoleName) {
     libretroDir: '',
     rawgPlatform: ''
   };
+}
+
+// ==========================================
+// EENMALIGE HARDWARE-FOTO OPHALER VOOR CONSOLES
+// ==========================================
+async function ensureConsoleImages() {
+  const consoles = getAllConsoles();
+  const missing = consoles.filter(c => !c.img && !CONSOLE_ART_CACHE[c.name]);
+  if (!missing.length) return;
+
+  let changed = false;
+  for (const c of missing) {
+    const queryTitle = c.wikiPage || c.name.replace(/^Steam Deck\s*–\s*/i, '').trim();
+    try {
+      // Eerst exacte Wikipedia-pagina opvragen
+      const exactUrl = `https://en.wikipedia.org/w/api.php?action=query&titles=${encodeURIComponent(queryTitle)}&redirects=1&prop=pageimages&piprop=thumbnail&pithumbsize=500&format=json&origin=*`;
+      const res = await fetchWithTimeout(exactUrl, {}, 3000);
+      const data = await res.json();
+      const pages = Object.values(data?.query?.pages || {});
+      let thumb = pages.find(p => p.thumbnail?.source)?.thumbnail?.source || '';
+
+      // Fallback op zoekterm
+      if (!thumb) {
+        const sUrl = `https://en.wikipedia.org/w/api.php?action=query&generator=search&gsrsearch=${encodeURIComponent(`${queryTitle} video game console`)}&gsrlimit=3&prop=pageimages&piprop=thumbnail&pithumbsize=500&format=json&origin=*`;
+        const sRes = await fetchWithTimeout(sUrl, {}, 3000);
+        const sData = await sRes.json();
+        const sPages = Object.values(sData?.query?.pages || {}).sort((a, b) => (a.index || 99) - (b.index || 99));
+        thumb = sPages.find(p => p.thumbnail?.source && !/\.svg/i.test(p.thumbnail.source))?.thumbnail?.source || '';
+      }
+
+      if (thumb) {
+        CONSOLE_ART_CACHE[c.name] = thumb;
+        changed = true;
+      }
+    } catch (e) {}
+  }
+
+  if (changed) {
+    saveConsoleArtCache();
+    renderVault();
+  }
 }
 
 function cleanVinylMeta(artistRaw, titleRaw) {
@@ -410,12 +428,12 @@ function getCleanCardTitle(title) {
 }
 
 // ==========================================
-// BETROUWBARE RETRO COVER ZOEKER (RAWG + Libretro Boxarts + Wikipedia Fallback)
+// RETRO COVER ZOEKER (RAWG + Libretro Boxarts + Wikipedia Fallback)
 // ==========================================
 function checkImageLoads(url) {
   return new Promise(resolve => {
     const img = new Image();
-    const timer = setTimeout(() => resolve(false), 2600);
+    const timer = setTimeout(() => resolve(false), 2400);
     img.onload = () => { clearTimeout(timer); resolve(true); };
     img.onerror = () => { clearTimeout(timer); resolve(false); };
     img.src = url;
@@ -433,13 +451,13 @@ async function searchRetroCovers(titleRaw, subRaw, loc = '', badge = '') {
   const meta = getConsoleMeta(consoleName);
   const results = [];
 
-  // 1. RAWG API (indien key ingevuld onder ⚙️ — geeft officiële box-art per exact platform)
+  // 1. RAWG API (indien key ingevuld onder ⚙️)
   const rawgKey = localStorage.getItem(RAWG_KEY);
   if (rawgKey) {
     try {
       const platParam = meta.rawgPlatform ? `&platforms=${meta.rawgPlatform}` : '';
       const rUrl = `https://api.rawg.io/api/games?key=${encodeURIComponent(rawgKey)}&search=${encodeURIComponent(cleanTitle)}${platParam}&page_size=5`;
-      const rRes = await fetchWithTimeout(rUrl, {}, 3000);
+      const rRes = await fetchWithTimeout(rUrl, {}, 2800);
       const rData = await rRes.json();
       for (const g of (rData.results || [])) {
         if (g.background_image && !results.some(x => x.img === g.background_image)) {
@@ -449,7 +467,7 @@ async function searchRetroCovers(titleRaw, subRaw, loc = '', badge = '') {
     } catch (e) {}
   }
 
-  // 2. Libretro Thumbnails CDN (100% gratis dooshoezen zonder key!)
+  // 2. Libretro Thumbnails CDN (100% gratis dooshoezen zonder key)
   if (meta.libretroDir) {
     const libName = cleanTitle
       .replace(/é/g, 'e')
@@ -469,12 +487,12 @@ async function searchRetroCovers(titleRaw, subRaw, loc = '', badge = '') {
     }
   }
 
-  // 3. Wikipedia fallback (voor kasten/specials zoals Gottlieb Car Hop of nieuwere PS4 titels)
+  // 3. Wikipedia fallback
   if (results.length === 0) {
     try {
       const basePlat = consoleName.replace(/^Steam Deck\s*–\s*/i, '').replace(/Arcade & Pachislo/i, '').trim();
-      const wUrl = `https://en.wikipedia.org/w/api.php?action=query&generator=search&gsrsearch=${encodeURIComponent(`${cleanTitle} ${basePlat}`)}&gsrlimit=5&prop=pageimages&piprop=thumbnail&pithumbsize=600&format=json&origin=*`;
-      const wRes = await fetchWithTimeout(wUrl, {}, 3000);
+      const wUrl = `https://en.wikipedia.org/w/api.php?action=query&generator=search&gsrsearch=${encodeURIComponent(`${cleanTitle} ${basePlat}`)}&gsrlimit=4&prop=pageimages&piprop=thumbnail&pithumbsize=600&format=json&origin=*`;
+      const wRes = await fetchWithTimeout(wUrl, {}, 2800);
       const wData = await wRes.json();
       const pages = Object.values(wData?.query?.pages || {}).sort((a, b) => (a.index || 99) - (b.index || 99));
       for (const p of pages) {
@@ -576,6 +594,7 @@ async function fetchItemArtAndPrice(item, forceUpdate = false) {
       } catch (e) {}
     }
 
+    item.artChecked = true;
     return updated;
   }
 
@@ -588,6 +607,7 @@ async function fetchItemArtAndPrice(item, forceUpdate = false) {
         updated = true;
       }
     }
+    item.artChecked = true;
     return updated;
   }
 
@@ -768,22 +788,30 @@ async function fetchItemArtAndPrice(item, forceUpdate = false) {
     } catch (e) {}
   }
 
+  item.artChecked = true;
   return updated;
 }
 
-async function syncMissingItems(onlyMissing = true) {
-  const targets = ITEMS.filter(it =>
-    SYNCABLE_CATS.includes(it.cat) &&
-    (!onlyMissing || !it.img || (!Number(it.val) && it.livePrice !== false))
-  );
+// Sync: bij automatisch opstarten alleen items die NOG NOOIT gecheckt zijn (!it.artChecked)
+async function syncMissingItems(onlyUnchecked = true) {
+  await ensureConsoleImages();
+
+  const targets = ITEMS.filter(it => {
+    if (!SYNCABLE_CATS.includes(it.cat)) return false;
+    if (onlyUnchecked) {
+      return !it.img && !it.artChecked;
+    }
+    return !it.img || (!Number(it.val) && it.livePrice !== false);
+  });
 
   if (targets.length === 0) {
-    return showToast('Alle afbeeldingen en prijzen zijn al ingeladen!');
+    if (!onlyUnchecked) showToast('Alle afbeeldingen en prijzen zijn gecontroleerd!');
+    return;
   }
 
   let done = 0;
   let found = 0;
-  const batchSize = 4;
+  const batchSize = 5;
 
   for (let i = 0; i < targets.length; i += batchSize) {
     const batch = targets.slice(i, i + batchSize);
@@ -793,12 +821,73 @@ async function syncMissingItems(onlyMissing = true) {
 
     saveItems();
     renderVault();
-    showToast(`Bezig: ${done} / ${targets.length} gecontroleerd (${found} gevonden)...`);
-    await sleep(150);
+    showToast(`Covers zoeken: ${done} / ${targets.length} (${found} gevonden)...`);
+    await sleep(120);
   }
 
-  showToast(`Klaar! ${found} extra afbeeldingen/prijzen toegevoegd.`);
+  showToast(`Klaar! ${found} nieuwe afbeeldingen/prijzen opgeslagen.`);
 }
+
+// ==========================================
+// CONSOLE BEWERK MODAL
+// ==========================================
+window.openConsoleEditor = function(event, consoleName) {
+  event.stopPropagation();
+  const c = getConsoleMeta(consoleName);
+  const googleQuery = encodeURIComponent(`${c.name.replace(/^Steam Deck\s*–\s*/i, '')} console transparent png`);
+
+  document.getElementById('detailContent').innerHTML = `
+    <div class="modal-head">
+      <span class="eyebrow">CONSOLE INSTELLINGEN</span>
+      <button class="icon-close" onclick="document.getElementById('detailModal').style.display='none'">✕</button>
+    </div>
+    <div class="sleeve-cover" style="margin:6px auto 16px;width:200px;height:180px;background:#0b0f17">
+      ${c.img ? `<img src="${c.img}" style="object-fit:contain;padding:12px">` : '🎮'}
+    </div>
+    <h2 style="text-align:center">${c.name}</h2>
+
+    <div style="text-align:center;margin-top:10px">
+      <a href="https://www.google.com/search?tbm=isch&q=${googleQuery}" target="_blank" rel="noopener" class="btn-glass" style="font-size:12px;padding:6px 12px;text-decoration:none">🔍 Zoek consolefoto op Google</a>
+    </div>
+
+    <div class="detail-meta">
+      <label>🖼️ Console Afbeelding URL
+        <input id="editConImg" type="url" value="${(c.img || '').replace(/"/g, '&quot;')}" placeholder="Plak directe .jpg/.png link">
+      </label>
+      <label>🏷️ Subtitel / Badge
+        <input id="editConBadge" type="text" value="${(c.badge || '').replace(/"/g, '&quot;')}">
+      </label>
+      <label>📍 Opslaglocatie
+        <input id="editConLoc" type="text" value="${(c.loc || '').replace(/"/g, '&quot;')}">
+      </label>
+    </div>
+
+    <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:14px">
+      <button class="btn-glass" onclick="document.getElementById('detailModal').style.display='none'">Annuleren</button>
+      <button class="btn-gold" onclick="saveConsoleEdit('${c.name.replace(/'/g, "\\'")}')">Opslaan</button>
+    </div>
+  `;
+  document.getElementById('detailModal').style.display = 'flex';
+};
+
+window.saveConsoleEdit = function(consoleName) {
+  const img = document.getElementById('editConImg').value.trim();
+  const badge = document.getElementById('editConBadge').value.trim();
+  const loc = document.getElementById('editConLoc').value.trim();
+
+  if (img) CONSOLE_ART_CACHE[consoleName] = img;
+  saveConsoleArtCache();
+
+  const idx = CUSTOM_CONSOLES.findIndex(x => x.name === consoleName);
+  const updatedObj = { name: consoleName, img, badge, loc };
+  if (idx >= 0) CUSTOM_CONSOLES[idx] = { ...CUSTOM_CONSOLES[idx], ...updatedObj };
+  else CUSTOM_CONSOLES.push(updatedObj);
+
+  saveCustomConsoles();
+  document.getElementById('detailModal').style.display = 'none';
+  renderVault();
+  showToast(`Console "${consoleName}" bijgewerkt!`);
+};
 
 // ==========================================
 // DRUK / VERSIE KIEZER
@@ -918,6 +1007,7 @@ window.applyVersionOption = function(id, optIdx) {
   if (opt.sub) item.sub = opt.sub;
   if (opt.cardNum) item.cardNum = opt.cardNum;
   if (opt.price > 0) item.val = opt.price;
+  item.artChecked = true;
   saveItems();
   renderVault();
   openDetailModal(id);
@@ -1014,7 +1104,7 @@ function renderVault() {
   const grid = document.getElementById('vaultGrid');
   const breadcrumb = document.getElementById('retroBreadcrumb');
 
-  // RETRO TAB -> STAP 1: TOON ALLE CONSOLES ALS KAARTEN (wanneer geen console opengeklikt en geen zoekopdracht actief)
+  // RETRO TAB -> STAP 1: TOON ALLE CONSOLES ALS KAARTEN
   if (ACTIVE_CAT === 'retro' && !SELECTED_CONSOLE && !SEARCH_QUERY) {
     breadcrumb.style.display = 'none';
     const allConsoles = getAllConsoles().filter(c => {
@@ -1034,8 +1124,9 @@ function renderVault() {
     grid.innerHTML = allConsoles.map(c => {
       const games = retroItems.filter(it => normalizeConsoleName(it.sub, it.loc, it.badge) === c.name);
       const cVal = games.reduce((s, it) => s + (Number(it.val) || 0), 0);
+      const safeName = c.name.replace(/'/g, "\\'");
       return `
-        <article class="kiosk-card console-hub" onclick="openConsoleView('${c.name.replace(/'/g, "\\'")}')">
+        <article class="kiosk-card console-hub" onclick="openConsoleView('${safeName}')">
           <div class="art-box console-contain">
             ${c.img
               ? `<img src="${c.img}" alt="${c.name}" loading="lazy" onerror="this.style.display='none';this.nextElementSibling.style.display='block'">
@@ -1043,6 +1134,7 @@ function renderVault() {
               : `<div class="art-fallback">🎮</div>`
             }
             <span class="badge-top">${c.type === 'steamdeck' ? '🎮 Steam Deck' : '🕹️ Hardware'}</span>
+            <button class="console-edit-btn" title="Bewerk console-afbeelding & info" onclick="openConsoleEditor(event, '${safeName}')">✏️</button>
             <span class="badge-val">${games.length} ${games.length === 1 ? 'item' : 'games'}</span>
           </div>
           <div class="card-body">
@@ -1144,7 +1236,8 @@ document.getElementById('searchInput').oninput = (e) => {
   renderVault();
 };
 
-document.getElementById('btnSyncLive').onclick = () => syncMissingItems(true);
+// Handmatige Live Sync zoekt nogmaals voor alle items die nog een afbeelding of prijs missen
+document.getElementById('btnSyncLive').onclick = () => syncMissingItems(false);
 
 document.getElementById('btnRandomPick').onclick = () => {
   const buf = new Uint32Array(2);
@@ -1180,7 +1273,7 @@ document.getElementById('btnRandomPick').onclick = () => {
     return;
   }
 
-  // 2. ALLES TAB -> AVOND-COMBINATIE (Vinyl + Retro Game)
+  // 2. ALLES TAB -> AVOND-COMBINATIE
   if (ACTIVE_CAT === 'all') {
     const vinyls = ITEMS.filter(it => it.cat === 'vinyl');
     const retros = ITEMS.filter(it => it.cat === 'retro');
@@ -1304,6 +1397,7 @@ window.saveDetailEdits = function(id) {
   item.loc = document.getElementById('editLocInp').value.trim() || 'Collectie';
   item.img = document.getElementById('editImgInp').value.trim();
   item.status = document.getElementById('editStatusSel').value;
+  item.artChecked = true;
   saveItems();
   renderVault();
   openDetailModal(id);
@@ -1374,21 +1468,18 @@ document.getElementById('btnSaveItem').onclick = async () => {
   const title = document.getElementById('inpTitle').value.trim();
   if (!title) return showToast('Geef een titel op');
 
-  // Nieuwe Console toevoegen
   if (cat === 'console') {
     const newConsole = {
       name: title,
       type: title.toLowerCase().startsWith('steam deck') ? 'steamdeck' : 'physical',
       loc: document.getElementById('inpLoc').value.trim() || 'Collectie',
       badge: document.getElementById('inpBadge').value.trim() || 'Console',
-      img: document.getElementById('inpImg').value.trim()
+      img: document.getElementById('inpImg').value.trim(),
+      wikiPage: title.replace(/^Steam Deck\s*–\s*/i, '')
     };
-    if (!newConsole.img) {
-      const hits = await searchRetroCovers(title, '');
-      if (hits[0]?.img) newConsole.img = hits[0].img;
-    }
     CUSTOM_CONSOLES.push(newConsole);
     saveCustomConsoles();
+    await ensureConsoleImages();
     renderVault();
     document.getElementById('addModal').style.display = 'none';
     ['inpTitle', 'inpSub', 'inpBadge', 'inpVal', 'inpLoc', 'inpImg', 'inpNote'].forEach(id => document.getElementById(id).value = '');
@@ -1408,9 +1499,11 @@ document.getElementById('btnSaveItem').onclick = async () => {
     loc: document.getElementById('inpLoc').value.trim() || 'Collectie',
     img: document.getElementById('inpImg').value.trim(),
     note: document.getElementById('inpNote').value.trim(),
-    livePrice: !isGraded
+    livePrice: !isGraded,
+    artChecked: false
   };
   if (!newItem.img) await fetchItemArtAndPrice(newItem, newItem.val === 0);
+  else newItem.artChecked = true;
   ITEMS.unshift(newItem);
   saveItems();
   renderVault();
@@ -1420,7 +1513,7 @@ document.getElementById('btnSaveItem').onclick = async () => {
 };
 
 // ==========================================
-// SLIMME JSON & CSV IMPORT (MET DUBBELEN-DETECTIE)
+// SLIMME JSON & CSV IMPORT (INCL. CONSOLE BACKUP)
 // ==========================================
 function parseCsvLine(line, sep = ',') {
   const out = [];
@@ -1462,12 +1555,20 @@ document.getElementById('smartImportFile').onchange = async (e) => {
     let skipped = 0;
 
     if (text.startsWith('[') || text.startsWith('{')) {
-      let raw = JSON.parse(text);
-      if (!Array.isArray(raw)) {
-        raw = raw.items || raw.cards || raw.releases || raw.collection || raw.data || [];
+      let parsed = JSON.parse(text);
+      // Herstel ook custom consoles als het een volledige v12 backup is
+      if (parsed && !Array.isArray(parsed) && Array.isArray(parsed.customConsoles)) {
+        CUSTOM_CONSOLES = parsed.customConsoles;
+        saveCustomConsoles();
+        if (parsed.consoleArtCache) {
+          CONSOLE_ART_CACHE = { ...CONSOLE_ART_CACHE, ...parsed.consoleArtCache };
+          saveConsoleArtCache();
+        }
       }
+
+      let raw = Array.isArray(parsed) ? parsed : (parsed.items || parsed.cards || parsed.releases || parsed.collection || parsed.data || []);
+
       raw.forEach((row, idx) => {
-        // Eigen backup of steamdeck-roms.json formaat
         if (row.cat && row.title) {
           const sub = row.cat === 'retro' ? normalizeConsoleName(row.sub, row.loc, row.badge) : (row.sub || '');
           if (isDuplicateItem(row.cat, row.title, sub, row.cardNum || '')) {
@@ -1477,7 +1578,8 @@ document.getElementById('smartImportFile').onchange = async (e) => {
           ITEMS.unshift({
             ...row,
             sub,
-            id: row.id || ('imp_' + Date.now() + '_' + idx)
+            id: row.id || ('imp_' + Date.now() + '_' + idx),
+            artChecked: Boolean(row.img)
           });
           added++;
           return;
@@ -1512,7 +1614,8 @@ document.getElementById('smartImportFile').onchange = async (e) => {
           loc: isVinyl ? 'Platenkast (Discogs)' : 'Collectr Portfolio',
           img,
           note: 'Geïmporteerd via JSON',
-          livePrice: price === 0 && !/psa|bgs|cgc/i.test(String(grade))
+          livePrice: price === 0 && !/psa|bgs|cgc/i.test(String(grade)),
+          artChecked: Boolean(img)
         });
         added++;
       });
@@ -1565,7 +1668,8 @@ document.getElementById('smartImportFile').onchange = async (e) => {
             loc: 'Curver-box / Collectr',
             img: '',
             note: 'Geïmporteerd uit Collectr CSV',
-            livePrice: val === 0 && !/psa|bgs|cgc/i.test(badge)
+            livePrice: val === 0 && !/psa|bgs|cgc/i.test(badge),
+            artChecked: false
           });
           added++;
         } else {
@@ -1599,7 +1703,8 @@ document.getElementById('smartImportFile').onchange = async (e) => {
             img: '',
             discogsReleaseId: iRelId >= 0 ? cols[iRelId] : '',
             note: 'Geïmporteerd uit Discogs',
-            livePrice: true
+            livePrice: true,
+            artChecked: false
           });
           added++;
         }
@@ -1634,11 +1739,18 @@ document.getElementById('btnSaveKeys').onclick = () => {
   if (rawg) localStorage.setItem(RAWG_KEY, rawg);
   else localStorage.removeItem(RAWG_KEY);
   document.getElementById('toolsModal').style.display = 'none';
-  syncMissingItems(true);
+  syncMissingItems(false);
 };
 
 document.getElementById('btnExportJson').onclick = () => {
-  const blob = new Blob([JSON.stringify(ITEMS, null, 2)], { type: 'application/json' });
+  const payload = {
+    version: 12,
+    exportedAt: new Date().toISOString(),
+    items: ITEMS,
+    customConsoles: CUSTOM_CONSOLES,
+    consoleArtCache: CONSOLE_ART_CACHE
+  };
+  const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
   const a = document.createElement('a');
   a.href = URL.createObjectURL(blob);
   a.download = 'de-wolf-vault-backup.json';
@@ -1655,8 +1767,9 @@ document.getElementById('btnResetStarter').onclick = () => {
   document.getElementById('toolsModal').style.display = 'none';
 };
 
-// Init
+// Init: toon meteen alles vanuit localStorage zonder onnodig herladen van al gecheckte ROMs
 renderVault();
-if (ITEMS.some(it => !it.img && SYNCABLE_CATS.includes(it.cat))) {
+ensureConsoleImages();
+if (ITEMS.some(it => !it.img && !it.artChecked && SYNCABLE_CATS.includes(it.cat))) {
   syncMissingItems(true);
 }
