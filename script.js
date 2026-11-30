@@ -79,11 +79,12 @@ const SYNCABLE_CATS = ['vinyl', 'pokemon', 'yugioh', 'mtg', 'tcg', 'retro'];
 let ITEMS = JSON.parse(localStorage.getItem(STORAGE_KEY) || 'null') || [...STARTER_VAULT];
 let ACTIVE_CAT = 'all';
 let ACTIVE_SUBCAT = 'all';
+let ACTIVE_CONSOLE = 'all';
 let SEARCH_QUERY = '';
 
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 
-async function fetchWithTimeout(url, options = {}, timeoutMs = 2800) {
+async function fetchWithTimeout(url, options = {}, timeoutMs = 3200) {
   const controller = new AbortController();
   const id = setTimeout(() => controller.abort(), timeoutMs);
   try {
@@ -127,6 +128,37 @@ function normalizeStr(s) {
   return (s || '').toLowerCase().replace(/[^a-z0-9]/g, '');
 }
 
+// Normaliseert consolenaam zodat "PS1", "Playstation 1" en "PSX" netjes groeperen
+function normalizeConsoleName(rawSub) {
+  const s = (rawSub || '').trim();
+  if (!s) return 'Overig Retro';
+  const low = s.toLowerCase();
+  if (/\b(ps1|psx|playstation 1|playstation)\b/.test(low)) return 'PlayStation 1';
+  if (/\b(ps2|playstation 2)\b/.test(low)) return 'PlayStation 2';
+  if (/\b(ps3|playstation 3)\b/.test(low)) return 'PlayStation 3';
+  if (/\b(ps4|playstation 4)\b/.test(low)) return 'PlayStation 4';
+  if (/\b(psp|playstation portable)\b/.test(low)) return 'PSP';
+  if (/\b(gbc|game boy color)\b/.test(low)) return 'Game Boy Color';
+  if (/\b(gba|game boy advance)\b/.test(low)) return 'Game Boy Advance';
+  if (/\b(gb|game boy)\b/.test(low)) return 'Game Boy';
+  if (/\b(nds|nintendo ds|ds)\b/.test(low)) return 'Nintendo DS';
+  if (/\b(3ds|nintendo 3ds)\b/.test(low)) return 'Nintendo 3DS';
+  if (/\b(snes|super nintendo)\b/.test(low)) return 'SNES';
+  if (/\b(nes|nintendo entertainment)\b/.test(low)) return 'NES';
+  if (/\b(n64|nintendo 64)\b/.test(low)) return 'Nintendo 64';
+  if (/\b(gamecube|ngc)\b/.test(low)) return 'GameCube';
+  if (/\b(wii u)\b/.test(low)) return 'Wii U';
+  if (/\b(wii)\b/.test(low)) return 'Wii';
+  if (/\b(switch)\b/.test(low)) return 'Nintendo Switch';
+  if (/\b(mega drive|genesis)\b/.test(low)) return 'Sega Mega Drive';
+  return s;
+}
+
+function expandRetroPlatformForSearch(rawSub) {
+  const norm = normalizeConsoleName(rawSub);
+  return norm === 'Overig Retro' ? '' : norm;
+}
+
 function cleanVinylMeta(artistRaw, titleRaw) {
   const artist = (artistRaw || '')
     .split('•')[0]
@@ -167,13 +199,69 @@ function getCleanCardTitle(title) {
 }
 
 // ==========================================
+// RETRO COVER & CONSOLE AFBEELDING ZOEKER (Wikipedia + Wikimedia Commons)
+// ==========================================
+async function searchRetroImages(titleRaw, subRaw) {
+  const cleanTitle = (titleRaw || '')
+    .replace(/\(.*?(cib|box|pokéwalker|pokewalker|sealed|pal|ntsc|compleet|loose|los|fat|slim|console).*?\)/gi, '')
+    .replace(/\b(cib|sealed|pal|ntsc|loose)\b/gi, '')
+    .replace(/\s+/g, ' ')
+    .trim();
+  const platform = expandRetroPlatformForSearch(subRaw).replace(/arcade|flipperkast|slot machine/gi, '').trim();
+
+  const queries = [
+    `${cleanTitle} ${platform} cover`,
+    `${cleanTitle} ${platform} video game`,
+    `${cleanTitle} ${platform}`,
+    cleanTitle
+  ].filter(Boolean);
+
+  const foundUrls = [];
+
+  for (const q of queries) {
+    try {
+      // 1. Wikipedia pageimages
+      const wUrl = `https://en.wikipedia.org/w/api.php?action=query&generator=search&gsrsearch=${encodeURIComponent(q)}&gsrlimit=5&prop=pageimages&piprop=thumbnail&pithumbsize=600&format=json&origin=*`;
+      const wRes = await fetchWithTimeout(wUrl, {}, 3000);
+      const wData = await wRes.json();
+      const pages = Object.values(wData?.query?.pages || {}).sort((a, b) => (a.index || 99) - (b.index || 99));
+
+      for (const p of pages) {
+        const src = p.thumbnail?.source;
+        if (src && !/\.svg|flag_of|question_book|ambox|padlock|edit-clear/i.test(src) && !foundUrls.includes(src)) {
+          foundUrls.push(src);
+        }
+      }
+
+      // 2. Wikimedia Commons bestandszoekopdracht (vindt vaak box-art & consolefoto's die niet op de hoofdpagina staan)
+      if (foundUrls.length < 2) {
+        const cUrl = `https://commons.wikimedia.org/w/api.php?action=query&generator=search&gsrsearch=${encodeURIComponent(`${cleanTitle} ${platform}`)}&gsrnamespace=6&gsrlimit=5&prop=imageinfo&iiprop=url&iiurlwidth=600&format=json&origin=*`;
+        const cRes = await fetchWithTimeout(cUrl, {}, 3000);
+        const cData = await cRes.json();
+        const cPages = Object.values(cData?.query?.pages || {});
+        for (const cp of cPages) {
+          const thumb = cp.imageinfo?.[0]?.thumburl || cp.imageinfo?.[0]?.url;
+          if (thumb && /\.(jpg|jpeg|png|webp)/i.test(thumb) && !foundUrls.includes(thumb)) {
+            foundUrls.push(thumb);
+          }
+        }
+      }
+
+      if (foundUrls.length >= 4) break;
+    } catch (e) {}
+  }
+
+  return foundUrls;
+}
+
+// ==========================================
 // GESPECIALISEERDE AFBEELDING & PRIJS ZOEKERS
 // ==========================================
 async function fetchItemArtAndPrice(item, forceUpdate = false) {
   let updated = false;
   const shouldUpdatePrice = forceUpdate || (!Number(item.val) && item.livePrice !== false);
 
-  // 1. VINYL (Discogs -> iTunes -> Deezer -> MusicBrainz Cover Art Archive)
+  // 1. VINYL
   if (item.cat === 'vinyl') {
     const { artist, title } = cleanVinylMeta(item.sub, item.title);
     const token = localStorage.getItem(TOKEN_KEY);
@@ -256,34 +344,14 @@ async function fetchItemArtAndPrice(item, forceUpdate = false) {
     return updated;
   }
 
-  // 1B. RETRO GAMES & ARCADE (Wikipedia / Wikimedia box-art & foto's)
+  // 1B. RETRO GAMES & CONSOLES
   if (item.cat === 'retro') {
     if (!item.img || forceUpdate) {
-      try {
-        const cleanRetroTitle = (item.title || '')
-          .replace(/\(.*?(cib|box|pokéwalker|pokewalker|sealed|pal|ntsc|compleet).*?\)/gi, '')
-          .replace(/\b(cib|sealed)\b/gi, '')
-          .trim();
-        const platform = (item.sub || '').replace(/arcade|flipperkast|slot machine/gi, '').trim();
-        const queries = [
-          `${cleanRetroTitle} ${platform} video game`,
-          `${cleanRetroTitle} ${platform}`,
-          cleanRetroTitle
-        ];
-
-        for (const q of queries) {
-          const wUrl = `https://en.wikipedia.org/w/api.php?action=query&generator=search&gsrsearch=${encodeURIComponent(q)}&gsrlimit=4&prop=pageimages&piprop=thumbnail&pithumbsize=600&format=json&origin=*`;
-          const wRes = await fetchWithTimeout(wUrl, {}, 2800);
-          const wData = await wRes.json();
-          const pages = Object.values(wData?.query?.pages || {}).sort((a, b) => (a.index || 99) - (b.index || 99));
-          const hit = pages.find(p => p.thumbnail?.source && !/logo|icon|flag|symbol/i.test(p.thumbnail.source));
-          if (hit?.thumbnail?.source) {
-            item.img = hit.thumbnail.source;
-            updated = true;
-            break;
-          }
-        }
-      } catch (e) {}
+      const urls = await searchRetroImages(item.title, item.sub);
+      if (urls[0]) {
+        item.img = urls[0];
+        updated = true;
+      }
     }
     return updated;
   }
@@ -468,7 +536,6 @@ async function fetchItemArtAndPrice(item, forceUpdate = false) {
   return updated;
 }
 
-// Snelle batch-sync voor ontbrekende afbeeldingen en prijzen
 async function syncMissingItems(onlyMissing = true) {
   const targets = ITEMS.filter(it =>
     SYNCABLE_CATS.includes(it.cat) &&
@@ -495,11 +562,11 @@ async function syncMissingItems(onlyMissing = true) {
     await sleep(150);
   }
 
-  showToast(`Klaar! ${found} extra hoezen/prijzen toegevoegd.`);
+  showToast(`Klaar! ${found} extra afbeeldingen/prijzen toegevoegd.`);
 }
 
 // ==========================================
-// DRUK / VERSIE KIEZER VOOR INDIVIDUELE KAARTEN, PLATEN & RETRO
+// DRUK / VERSIE KIEZER
 // ==========================================
 window.openVersionPicker = async function(id) {
   const item = ITEMS.find(x => x.id === id);
@@ -577,19 +644,14 @@ window.openVersionPicker = async function(id) {
       }));
       options = [...itOpts, ...dzOpts];
     } else if (item.cat === 'retro') {
-      const cleanRetroTitle = (item.title || '').replace(/\(.*?\)/g, '').trim();
-      const wUrl = `https://en.wikipedia.org/w/api.php?action=query&generator=search&gsrsearch=${encodeURIComponent(`${cleanRetroTitle} ${item.sub || ''}`)}&gsrlimit=8&prop=pageimages&piprop=thumbnail&pithumbsize=600&format=json&origin=*`;
-      const wRes = await fetch(wUrl);
-      const wData = await wRes.json();
-      options = Object.values(wData?.query?.pages || {})
-        .filter(p => p.thumbnail?.source)
-        .map(p => ({
-          label: p.title,
-          sub: item.sub || 'Retro',
-          cardNum: '',
-          img: p.thumbnail.source,
-          price: 0
-        }));
+      const urls = await searchRetroImages(item.title, item.sub);
+      options = urls.map((u, idx) => ({
+        label: `Afbeelding ${idx + 1}`,
+        sub: item.sub || 'Retro',
+        cardNum: '',
+        img: u,
+        price: 0
+      }));
     }
   } catch (e) {}
 
@@ -628,6 +690,48 @@ window.applyVersionOption = function(id, optIdx) {
 };
 
 // ==========================================
+// DYNAMISCHE RETRO CONSOLE SUB-BALK
+// ==========================================
+function renderRetroSubBar() {
+  const bar = document.getElementById('retroSubBar');
+  if (ACTIVE_CAT !== 'retro') {
+    bar.style.display = 'none';
+    return;
+  }
+
+  const retroItems = ITEMS.filter(it => it.cat === 'retro');
+  const consoles = [...new Set(retroItems.map(it => normalizeConsoleName(it.sub)))].sort();
+
+  bar.style.display = 'flex';
+  bar.innerHTML = `
+    <button class="sub-pill ${ACTIVE_CONSOLE === 'all' ? 'active' : ''}" data-console="all">Alle Consoles (${retroItems.length})</button>
+    ${consoles.map(c => {
+      const cnt = retroItems.filter(it => normalizeConsoleName(it.sub) === c).length;
+      return `<button class="sub-pill ${ACTIVE_CONSOLE === c ? 'active' : ''}" data-console="${c.replace(/"/g, '&quot;')}">🎮 ${c} (${cnt})</button>`;
+    }).join('')}
+  `;
+
+  bar.querySelectorAll('.sub-pill').forEach(btn => {
+    btn.onclick = () => {
+      ACTIVE_CONSOLE = btn.dataset.console;
+      renderRetroSubBar();
+      renderVault();
+    };
+  });
+}
+
+window.selectRetroConsole = function(consoleName) {
+  ACTIVE_CAT = 'retro';
+  ACTIVE_CONSOLE = consoleName;
+  document.querySelectorAll('.pill').forEach(b => b.classList.toggle('active', b.dataset.cat === 'retro'));
+  document.getElementById('tcgSubBar').style.display = 'none';
+  document.getElementById('btnRandomPick').textContent = '🎲 Console Pick of the Day';
+  renderRetroSubBar();
+  renderVault();
+  showToast(`Gefilterd op ${consoleName}`);
+};
+
+// ==========================================
 // RENDER KIOSK
 // ==========================================
 function getFilteredItems() {
@@ -644,6 +748,10 @@ function getFilteredItems() {
         const effectiveType = item.cat === 'tcg' ? detectTcgType(item.title, item.sub, item.badge) : item.cat;
         matchCat = effectiveType === ACTIVE_SUBCAT;
       }
+    } else if (ACTIVE_CAT === 'retro') {
+      if (item.cat !== 'retro') matchCat = false;
+      else if (ACTIVE_CONSOLE === 'all') matchCat = true;
+      else matchCat = normalizeConsoleName(item.sub) === ACTIVE_CONSOLE;
     } else {
       matchCat = item.cat === ACTIVE_CAT;
     }
@@ -692,8 +800,11 @@ function renderVault() {
 document.querySelectorAll('.pill').forEach(btn => {
   btn.onclick = () => {
     ACTIVE_CAT = btn.dataset.cat;
+    ACTIVE_CONSOLE = 'all';
     document.querySelectorAll('.pill').forEach(b => b.classList.toggle('active', b === btn));
     document.getElementById('tcgSubBar').style.display = ACTIVE_CAT === 'tcg' ? 'flex' : 'none';
+    renderRetroSubBar();
+    document.getElementById('btnRandomPick').textContent = ACTIVE_CAT === 'retro' ? '🎲 Console Pick of the Day' : '🎲 Kies voor vanavond';
     document.getElementById('spotlightBox').style.display = 'none';
     renderVault();
   };
@@ -715,13 +826,43 @@ document.getElementById('searchInput').oninput = (e) => {
 document.getElementById('btnSyncLive').onclick = () => syncMissingItems(true);
 
 document.getElementById('btnRandomPick').onclick = () => {
-  const pool = getFilteredItems();
-  if (!pool.length) return;
   const buf = new Uint32Array(1);
   crypto.getRandomValues(buf);
+  const box = document.getElementById('spotlightBox');
+
+  // Speciale Console Pick of the Day in de Retro tab
+  if (ACTIVE_CAT === 'retro') {
+    const retroItems = ITEMS.filter(it => it.cat === 'retro');
+    if (!retroItems.length) return;
+    const consoles = [...new Set(retroItems.map(it => normalizeConsoleName(it.sub)))];
+    const pickedConsole = consoles[buf[0] % consoles.length];
+    const gamesOnConsole = retroItems.filter(it => normalizeConsoleName(it.sub) === pickedConsole);
+
+    crypto.getRandomValues(buf);
+    const suggestedGame = gamesOnConsole[buf[0] % gamesOnConsole.length];
+
+    box.style.display = 'flex';
+    box.innerHTML = `
+      <div style="width:86px;height:86px;border-radius:14px;overflow:hidden;background:#182030;display:flex;align-items:center;justify-content:center;font-size:36px;flex-shrink:0">
+        ${suggestedGame?.img ? `<img src="${suggestedGame.img}" style="width:100%;height:100%;object-fit:contain">` : '🕹️'}
+      </div>
+      <div style="flex:1;min-width:190px">
+        <div class="eyebrow">🎮 CONSOLE PICK OF THE DAY</div>
+        <div style="font-size:19px;font-weight:900;margin:2px 0">${pickedConsole}</div>
+        <div class="muted" style="font-size:13px">${gamesOnConsole.length} ${gamesOnConsole.length === 1 ? 'item' : 'items'} in je collectie • Tip: <b>${suggestedGame.title}</b></div>
+      </div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap">
+        <button class="btn-glass" onclick="openDetailModal('${suggestedGame.id}')">🎯 Open ${suggestedGame.title}</button>
+        <button class="btn-gold" onclick="selectRetroConsole('${pickedConsole.replace(/'/g, "\\'")}')">📂 Toon alle (${gamesOnConsole.length})</button>
+      </div>
+    `;
+    return;
+  }
+
+  const pool = getFilteredItems();
+  if (!pool.length) return;
   const pick = pool[buf[0] % pool.length];
 
-  const box = document.getElementById('spotlightBox');
   box.style.display = 'flex';
   box.innerHTML = `
     <div style="width:86px;height:86px;border-radius:14px;overflow:hidden;background:#182030;display:flex;align-items:center;justify-content:center;font-size:36px;flex-shrink:0">
@@ -799,6 +940,7 @@ window.changeItemCat = async function(id, newCat) {
   item.img = '';
   await fetchItemArtAndPrice(item, true);
   saveItems();
+  renderRetroSubBar();
   renderVault();
   openDetailModal(id);
   showToast('Categorie & versie bijgewerkt!');
@@ -829,6 +971,7 @@ window.deleteItem = function(id) {
   ITEMS = ITEMS.filter(x => x.id !== id);
   saveItems();
   document.getElementById('detailModal').style.display = 'none';
+  renderRetroSubBar();
   renderVault();
   showToast('Item verwijderd uit de Vault');
 };
@@ -878,6 +1021,7 @@ document.getElementById('btnSaveItem').onclick = async () => {
   if (!newItem.img) await fetchItemArtAndPrice(newItem, newItem.val === 0);
   ITEMS.unshift(newItem);
   saveItems();
+  renderRetroSubBar();
   renderVault();
   document.getElementById('addModal').style.display = 'none';
   ['inpTitle', 'inpSub', 'inpBadge', 'inpVal', 'inpLoc', 'inpImg', 'inpNote'].forEach(id => document.getElementById(id).value = '');
@@ -885,7 +1029,7 @@ document.getElementById('btnSaveItem').onclick = async () => {
 };
 
 // ==========================================
-// SLIMME JSON & CSV IMPORT (COLLECTR + DISCOGS + BACKUP)
+// SLIMME JSON & CSV IMPORT
 // ==========================================
 function parseCsvLine(line, sep = ',') {
   const out = [];
@@ -1042,6 +1186,7 @@ document.getElementById('smartImportFile').onchange = async (e) => {
     if (added === 0) return showToast('0 items herkend. Controleer het bestand.');
 
     saveItems();
+    renderRetroSubBar();
     renderVault();
     document.getElementById('toolsModal').style.display = 'none';
     showToast(`${added} items geïmporteerd! Afbeeldingen worden opgehaald...`);
@@ -1071,6 +1216,7 @@ document.getElementById('btnExportJson').onclick = () => {
 document.getElementById('btnResetStarter').onclick = () => {
   ITEMS = [...STARTER_VAULT];
   saveItems();
+  renderRetroSubBar();
   renderVault();
   syncMissingItems(true);
   document.getElementById('toolsModal').style.display = 'none';
