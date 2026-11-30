@@ -7,7 +7,7 @@
   <meta name="theme-color" content="#090b0f">
   <link rel="manifest" href="manifest.json">
   <link rel="icon" type="image/jpeg" href="icon.jpg">
-  <link rel="stylesheet" href="style.css?v=10">
+  <link rel="stylesheet" href="style.css?v=11">
 </head>
 <body>
   <header class="vault-header">
@@ -17,18 +17,21 @@
           <div class="eyebrow">PERSOONLIJKE COLLECTIE KIOSK</div>
           <h1>De Wolf Vault</h1>
         </div>
-        <div class="stats-glass">
+        <div class="stats-glass" id="statsBox" title="Tik voor waarde-verdeling per categorie" style="cursor:pointer">
           <div class="stat-block">
             <span class="stat-lbl">Items</span>
             <b id="totalCount">0</b>
           </div>
           <div class="stat-div"></div>
           <div class="stat-block">
-            <span class="stat-lbl">Waarde</span>
+            <span class="stat-lbl">Waarde ▾</span>
             <b id="totalValue" class="gold-txt">€0</b>
           </div>
         </div>
       </div>
+
+      <!-- WAARDE VERDELING BALK (UITKLAPBAAR) -->
+      <div id="breakdownBar" class="breakdown-bar" style="display:none"></div>
 
       <div class="filter-bar">
         <button class="pill active" data-cat="all">Alles</button>
@@ -45,8 +48,13 @@
         <button class="sub-pill" data-subcat="mtg">🧙‍♂️ Magic (MTG)</button>
       </div>
 
-      <!-- DYNAMISCHE SUBFILTER VOOR RETRO CONSOLES -->
-      <div id="retroSubBar" class="sub-filter-bar" style="display:none"></div>
+      <!-- SUBFILTER VOOR RETRO -->
+      <div id="retroSubBar" class="sub-filter-bar" style="display:none">
+        <button class="sub-pill active" data-retrofilter="all">Alle Consoles</button>
+        <button class="sub-pill" data-retrofilter="physical">🕹️ Fysieke Hardware</button>
+        <button class="sub-pill" data-retrofilter="steamdeck">🎮 Steam Deck Emulatie</button>
+        <button class="sub-pill" data-retrofilter="backlog">📋 Backlog Games</button>
+      </div>
 
       <div class="action-bar">
         <div class="search-wrap">
@@ -56,12 +64,13 @@
         <button id="btnSyncLive" class="btn-glass" title="Haal live afbeeldingen en prijzen op">🔄 Live Sync</button>
         <button id="btnRandomPick" class="btn-gold">🎲 Kies voor vanavond</button>
         <button id="btnOpenAdd" class="btn-glass">+ Nieuw</button>
-        <button id="btnOpenTools" class="btn-glass" title="Collectr / Discogs Import & Backup">⚙️</button>
+        <button id="btnOpenTools" class="btn-glass" title="Import (Steam Deck / Collectr / Discogs) & API's">⚙️</button>
       </div>
     </div>
   </header>
 
   <main class="wrap">
+    <div id="retroBreadcrumb" class="breadcrumb-bar" style="display:none"></div>
     <div id="spotlightBox" class="spotlight-card" style="display:none"></div>
     <div id="vaultGrid" class="vault-grid"></div>
   </main>
@@ -71,11 +80,11 @@
     <div class="modal-card detail-modal" id="detailContent"></div>
   </div>
 
-  <!-- NIEUW ITEM TOEVOEGEN MODAL -->
+  <!-- NIEUW ITEM / CONSOLE TOEVOEGEN MODAL -->
   <div id="addModal" class="modal-backdrop" style="display:none">
     <div class="modal-card">
       <div class="modal-head">
-        <h2>Nieuw pronkstuk toevoegen</h2>
+        <h2>Nieuw pronkstuk of console toevoegen</h2>
         <button class="icon-close" data-close="addModal">✕</button>
       </div>
       <div class="form-grid">
@@ -85,26 +94,38 @@
             <option value="pokemon">⚡ TCG – Pokémon</option>
             <option value="yugioh">🐉 TCG – Yu-Gi-Oh!</option>
             <option value="mtg">🧙‍♂️ TCG – Magic: The Gathering</option>
-            <option value="retro">🕹️ Retro Game / Console / Arcade</option>
+            <option value="retro">🕹️ Retro Game / Arcade</option>
+            <option value="console">🎮 Nieuwe Console / Systeem</option>
           </select>
         </label>
-        <label>Titel / Kaartnaam / Game
-          <input id="inpTitle" type="text" placeholder="bv. Pokémon SoulSilver, Rayquaza Gold Star, PS3 Fat">
+        <label id="lblTitle">Titel / Kaartnaam / Game / Consolenaam
+          <input id="inpTitle" type="text" placeholder="bv. Pokémon SoulSilver of Steam Deck – GameCube">
         </label>
-        <label>Artiest / Setnaam / Console
-          <input id="inpSub" type="text" placeholder="bv. Nintendo DS / Game Boy Color / PlayStation 3 / EX Deoxys">
+        <label id="lblSub">Artiest / Setnaam / Console
+          <input id="inpSub" type="text" placeholder="bv. Nintendo DS / Steam Deck – PlayStation 2 / EX Deoxys">
         </label>
         <div class="form-row-2">
           <label>Badge / Grade / Staat
-            <input id="inpBadge" type="text" placeholder="bv. CIB / Console / PSA 10">
+            <input id="inpBadge" type="text" placeholder="bv. CIB / ROM / PSA 10">
           </label>
           <label>Waarde (€)
-            <input id="inpVal" type="number" step="0.01" placeholder="35">
+            <input id="inpVal" type="number" step="0.01" placeholder="0">
           </label>
         </div>
-        <label>Opslaglocatie in huis
-          <input id="inpLoc" type="text" placeholder="bv. Retro vitrine / Speelkamer">
-        </label>
+        <div class="form-row-2">
+          <label>Speelstatus (voor games)
+            <select id="inpStatus">
+              <option value="">— Geen / N.v.t. —</option>
+              <option value="backlog">📋 Backlog (Nog spelen)</option>
+              <option value="playing">🎮 Bezig</option>
+              <option value="completed">🏆 Uitgespeeld</option>
+              <option value="cib">💎 CIB / Collector</option>
+            </select>
+          </label>
+          <label>Opslaglocatie in huis
+            <input id="inpLoc" type="text" placeholder="bv. Retro vitrine / Steam Deck">
+          </label>
+        </div>
         <label>Afbeelding URL (laat leeg om automatisch te zoeken)
           <input id="inpImg" type="url" placeholder="https://...">
         </label>
@@ -119,30 +140,33 @@
     </div>
   </div>
 
-  <!-- COLLECTR / DISCOGS IMPORT & LIVE API SETTINGS MODAL -->
+  <!-- IMPORT & API SETTINGS MODAL -->
   <div id="toolsModal" class="modal-backdrop" style="display:none">
     <div class="modal-card">
       <div class="modal-head">
-        <h2>Import (Collectr &amp; Discogs) &amp; Live Prijzen</h2>
+        <h2>Import (Steam Deck, Collectr &amp; Discogs) &amp; API's</h2>
         <button class="icon-close" data-close="toolsModal">✕</button>
       </div>
 
       <p class="muted" style="font-size:13px;line-height:1.45;margin-top:0">
-        Importeer direct een <b>.json</b> of <b>.csv</b> export uit <b>Collectr</b> (Pokémon, Yu-Gi-Oh! &amp; MTG) of <b>Discogs</b> (Vinyl).
+        Importeer direct <b>steamdeck-roms.json</b>, een <b>Collectr</b>-export (Pokémon, Yu-Gi-Oh! &amp; MTG) of <b>Discogs</b> (Vinyl). Dubbele items worden automatisch overgeslagen.
       </p>
 
       <div class="tool-block">
         <label class="file-drop">
-          <span>📥 Importeer <b>Collectr</b> of <b>Discogs</b> (.json / .csv)</span>
+          <span>📥 Importeer <b>Steam Deck</b>, <b>Collectr</b> of <b>Discogs</b> (.json / .csv)</span>
           <input id="smartImportFile" type="file" accept=".json,.csv" style="display:none">
         </label>
       </div>
 
       <div class="form-grid" style="margin-top:14px;padding-top:14px;border-top:1px solid rgba(255,255,255,.08)">
+        <label>Optioneel: RAWG API Key (voor haarscherpe game-covers op elk platform)
+          <input id="inpRawgKey" type="password" placeholder="Gratis key van rawg.io/apidocs">
+        </label>
         <label>Optioneel: Discogs Personal Access Token (voor live Vinyl prijzen in €)
           <input id="inpDiscogsToken" type="password" placeholder="Plak je Discogs token">
         </label>
-        <button id="btnSaveToken" class="btn-glass">🔑 Token opslaan &amp; prijzen verversen</button>
+        <button id="btnSaveKeys" class="btn-glass">🔑 Keys opslaan &amp; covers verversen</button>
       </div>
 
       <div class="tool-block" style="display:flex;gap:8px;flex-wrap:wrap;margin-top:14px;padding-top:14px;border-top:1px solid rgba(255,255,255,.08)">
@@ -153,9 +177,11 @@
   </div>
 
   <div id="toast" class="toast"></div>
-  <script src="script.js?v=10" defer></script>
+  <script src="script.js?v=11" defer></script>
   <script>
-    if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js');
+    if ('serviceWorker' in navigator) {
+      navigator.serviceWorker.register('./sw.js?v=11').then(reg => reg.update());
+    }
   </script>
 </body>
 </html>
