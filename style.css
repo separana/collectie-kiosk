@@ -17,7 +17,7 @@ body{
 /* Glass Header */
 .vault-header{
   position:sticky;top:0;z-index:20;
-  background:rgba(9,11,15,.86);backdrop-filter:blur(16px);
+  background:rgba(9,11,15,.88);backdrop-filter:blur(16px);
   border-bottom:1px solid var(--border);padding:14px 0 12px
 }
 .top-row{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:10px}
@@ -67,7 +67,7 @@ h2{margin:0;font-size:18px;font-weight:800}
 
 .action-bar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:4px}
 .search-wrap{
-  flex:1;min-width:190px;display:flex;align-items:center;gap:8px;
+  flex:1;min-width:175px;display:flex;align-items:center;gap:8px;
   background:rgba(255,255,255,.04);border:1px solid var(--border);
   padding:0 12px;border-radius:12px
 }
@@ -75,6 +75,12 @@ h2{margin:0;font-size:18px;font-weight:800}
   width:100%;background:transparent;border:none;color:var(--text);
   padding:9px 0;font-size:13px;outline:none
 }
+.sort-select{
+  background:rgba(255,255,255,.05);border:1px solid var(--border);color:var(--text);
+  padding:9px 11px;border-radius:12px;font-size:12px;font-weight:700;cursor:pointer;outline:none;max-width:210px
+}
+.sort-select option{background:#11161f;color:#f1f5f9}
+
 button,.btn-glass{
   border:1px solid var(--border);background:rgba(255,255,255,.05);color:var(--text);
   padding:9px 13px;border-radius:12px;font-size:13px;font-weight:700;cursor:pointer;
@@ -103,12 +109,21 @@ button:active{transform:scale(.96)}
 }
 @keyframes popIn{from{opacity:0;transform:translateY(-8px)}to{opacity:1;transform:translateY(0)}}
 
-/* Visual Kiosk Grid */
+/* Visual Kiosk Grid & Group Headers */
 .vault-grid{
   display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));
   gap:16px;padding:16px 0 50px
 }
 @media(max-width:500px){.vault-grid{grid-template-columns:repeat(2,1fr);gap:12px}}
+
+.group-header{
+  grid-column:1/-1;
+  display:flex;justify-content:space-between;align-items:center;
+  padding:8px 14px;margin-top:6px;border-radius:12px;
+  background:rgba(255,255,255,.04);border-left:3px solid var(--gold);
+  font-size:13px;font-weight:800;color:#fef0c3;letter-spacing:.02em
+}
+.group-header span.cnt{font-size:11px;color:var(--muted);font-weight:600}
 
 .kiosk-card{
   position:relative;background:var(--card);border:1px solid var(--border);
@@ -149,6 +164,11 @@ button:active{transform:scale(.96)}
   background:rgba(9,11,15,.84);backdrop-filter:blur(8px);
   border:1px solid rgba(255,255,255,.14);color:#f8fafc;
   font-size:10px;font-weight:800;padding:4px 8px;border-radius:8px;letter-spacing:.03em
+}
+.badge-rank{
+  position:absolute;bottom:9px;left:9px;
+  background:linear-gradient(135deg,#f3d078,#c6932c);color:#120e04;
+  font-size:11px;font-weight:900;padding:3px 8px;border-radius:8px;box-shadow:0 4px 12px rgba(0,0,0,.5)
 }
 .badge-status{
   position:absolute;top:9px;right:9px;
