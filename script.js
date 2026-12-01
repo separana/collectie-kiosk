@@ -175,6 +175,7 @@ const STARTER_VAULT = [
 const STORAGE_KEY = 'de-wolf-vault-v5';
 const CUSTOM_CONSOLES_KEY = 'de-wolf-custom-consoles-v1';
 const CONSOLE_ART_CACHE_KEY = 'de-wolf-console-art-v1';
+const SORT_PREF_KEY = 'the-vault-sort-v1';
 const TOKEN_KEY = 'de-wolf-discogs-token';
 const RAWG_KEY = 'de-wolf-rawg-key';
 const TCG_CATS = ['pokemon', 'yugioh', 'mtg', 'tcg'];
@@ -188,6 +189,7 @@ let ACTIVE_SUBCAT = 'all';
 let ACTIVE_RETRO_FILTER = 'all';
 let SELECTED_CONSOLE = null;
 let SEARCH_QUERY = '';
+let SORT_MODE = localStorage.getItem(SORT_PREF_KEY) || 'newest';
 
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 
@@ -233,6 +235,15 @@ function catIcon(cat) {
   return '🕹️';
 }
 
+function catGroupLabel(cat) {
+  if (cat === 'vinyl') return '💿 Vinyl Collectie';
+  if (cat === 'pokemon') return '⚡ TCG – Pokémon';
+  if (cat === 'yugioh') return '🐉 TCG – Yu-Gi-Oh!';
+  if (cat === 'mtg') return '🧙‍♂️ TCG – Magic: The Gathering';
+  if (cat === 'tcg') return '✨ TCG Collectie';
+  return '🕹️ Retro & Arcade';
+}
+
 function statusBadgeText(status) {
   if (status === 'backlog') return '📋 Backlog';
   if (status === 'playing') return '🎮 Bezig';
@@ -252,20 +263,21 @@ function normalizeStr(s) {
   return (s || '').toLowerCase().replace(/[^a-z0-9]/g, '');
 }
 
+// FIXED: Controleert PS4, PS3 en PS2 eerst, en gebruikt alleen Steam Deck prefix als 'steam deck' of 'emulator' erin staat
 function normalizeConsoleName(rawSub, loc = '', badge = '') {
   const s = (rawSub || '').trim();
   const low = `${s} ${loc} ${badge}`.toLowerCase();
-  const isSteamDeck = /steam deck|emulator|emulation|\brom\b/i.test(low) || s.toLowerCase().startsWith('steam deck');
+  const isSteamDeck = /steam deck|emulator|emulation/i.test(low) || s.toLowerCase().startsWith('steam deck');
 
   if (/arcade|flipperkast|pachislo|gottlieb|sinbad/i.test(low)) return 'Arcade & Pachislo';
 
   let base = s.replace(/^steam deck\s*[-–:]\s*/i, '').trim();
   const bLow = base.toLowerCase();
 
-  if (/\b(ps1|psx|playstation 1|playstation)\b/.test(bLow)) base = 'PlayStation 1';
-  else if (/\b(ps2|playstation 2)\b/.test(bLow)) base = 'PlayStation 2';
-  else if (/\b(ps3|playstation 3)\b/.test(bLow)) base = 'PlayStation 3';
-  else if (/\b(ps4|playstation 4)\b/.test(bLow)) base = 'PlayStation 4';
+  if (/\b(ps4|playstation\s*4)\b/.test(bLow)) base = 'PlayStation 4';
+  else if (/\b(ps3|playstation\s*3)\b/.test(bLow)) base = 'PlayStation 3';
+  else if (/\b(ps2|playstation\s*2)\b/.test(bLow)) base = 'PlayStation 2';
+  else if (/\b(ps1|psx|playstation\s*1)\b/.test(bLow) || /^playstation$/i.test(base)) base = 'PlayStation 1';
   else if (/\b(psp|playstation portable)\b/.test(bLow)) base = 'PSP';
   else if (/\b(gbc|game boy color)\b/.test(bLow)) base = 'Game Boy Color';
   else if (/\b(gba|game boy advance)\b/.test(bLow)) base = 'Game Boy Advance';
@@ -287,10 +299,35 @@ function normalizeConsoleName(rawSub, loc = '', badge = '') {
   return base;
 }
 
+// Eenmalige herstel-migratie voor items die door de oude PS1-regex verkeerd gegroepeerd waren
+function migratePlaystationItems() {
+  let changed = false;
+  for (const it of ITEMS) {
+    if (it.cat !== 'retro') continue;
+    const hint = `${it.rawSub || ''} ${it.sub || ''} ${it.note || ''} ${it.badge || ''} ${it.loc || ''}`;
+    if (/\b(ps2|playstation\s*2)\b/i.test(hint) && !/playStation\s*2/i.test(it.sub || '')) {
+      it.sub = normalizeConsoleName('PlayStation 2', it.loc, it.badge);
+      changed = true;
+    } else if (/\b(ps3|playstation\s*3)\b/i.test(hint) && !/playStation\s*3/i.test(it.sub || '')) {
+      it.sub = normalizeConsoleName('PlayStation 3', it.loc, it.badge);
+      changed = true;
+    } else if (/\b(ps4|playstation\s*4)\b/i.test(hint) && !/playStation\s*4/i.test(it.sub || '')) {
+      it.sub = normalizeConsoleName('PlayStation 4', it.loc, it.badge);
+      changed = true;
+    } else {
+      const normalized = normalizeConsoleName(it.sub, it.loc, it.badge);
+      if (normalized !== it.sub) {
+        it.sub = normalized;
+        changed = true;
+      }
+    }
+  }
+  if (changed) saveItems();
+}
+
 function getAllConsoles() {
   const map = new Map();
 
-  // 1. Vaste profielen
   for (const c of CONSOLE_PROFILES) {
     map.set(c.name, {
       ...c,
@@ -298,7 +335,6 @@ function getAllConsoles() {
     });
   }
 
-  // 2. Zelf toegevoegde of aangepaste consoles
   for (const c of CUSTOM_CONSOLES) {
     const existing = map.get(c.name) || {};
     map.set(c.name, {
@@ -314,7 +350,6 @@ function getAllConsoles() {
     });
   }
 
-  // 3. Extra consoles ontdekt in retro items (bv. uit steamdeck-roms.json)
   for (const it of ITEMS) {
     if (it.cat !== 'retro') continue;
     const cName = normalizeConsoleName(it.sub, it.loc, it.badge);
@@ -347,6 +382,13 @@ function getConsoleMeta(consoleName) {
   };
 }
 
+function populateAddConsoleDropdown(preselect = '') {
+  const sel = document.getElementById('inpConsoleSelect');
+  if (!sel) return;
+  const consoles = getAllConsoles();
+  sel.innerHTML = consoles.map(c => `<option value="${c.name}" ${c.name === preselect ? 'selected' : ''}>${c.name}</option>`).join('');
+}
+
 // ==========================================
 // EENMALIGE HARDWARE-FOTO OPHALER VOOR CONSOLES
 // ==========================================
@@ -359,14 +401,12 @@ async function ensureConsoleImages() {
   for (const c of missing) {
     const queryTitle = c.wikiPage || c.name.replace(/^Steam Deck\s*–\s*/i, '').trim();
     try {
-      // Eerst exacte Wikipedia-pagina opvragen
       const exactUrl = `https://en.wikipedia.org/w/api.php?action=query&titles=${encodeURIComponent(queryTitle)}&redirects=1&prop=pageimages&piprop=thumbnail&pithumbsize=500&format=json&origin=*`;
       const res = await fetchWithTimeout(exactUrl, {}, 3000);
       const data = await res.json();
       const pages = Object.values(data?.query?.pages || {});
       let thumb = pages.find(p => p.thumbnail?.source)?.thumbnail?.source || '';
 
-      // Fallback op zoekterm
       if (!thumb) {
         const sUrl = `https://en.wikipedia.org/w/api.php?action=query&generator=search&gsrsearch=${encodeURIComponent(`${queryTitle} video game console`)}&gsrlimit=3&prop=pageimages&piprop=thumbnail&pithumbsize=500&format=json&origin=*`;
         const sRes = await fetchWithTimeout(sUrl, {}, 3000);
@@ -451,7 +491,6 @@ async function searchRetroCovers(titleRaw, subRaw, loc = '', badge = '') {
   const meta = getConsoleMeta(consoleName);
   const results = [];
 
-  // 1. RAWG API (indien key ingevuld onder ⚙️)
   const rawgKey = localStorage.getItem(RAWG_KEY);
   if (rawgKey) {
     try {
@@ -467,7 +506,6 @@ async function searchRetroCovers(titleRaw, subRaw, loc = '', badge = '') {
     } catch (e) {}
   }
 
-  // 2. Libretro Thumbnails CDN (100% gratis dooshoezen zonder key)
   if (meta.libretroDir) {
     const libName = cleanTitle
       .replace(/é/g, 'e')
@@ -487,7 +525,6 @@ async function searchRetroCovers(titleRaw, subRaw, loc = '', badge = '') {
     }
   }
 
-  // 3. Wikipedia fallback
   if (results.length === 0) {
     try {
       const basePlat = consoleName.replace(/^Steam Deck\s*–\s*/i, '').replace(/Arcade & Pachislo/i, '').trim();
@@ -514,7 +551,6 @@ async function fetchItemArtAndPrice(item, forceUpdate = false) {
   let updated = false;
   const shouldUpdatePrice = forceUpdate || (!Number(item.val) && item.livePrice !== false);
 
-  // 1. VINYL
   if (item.cat === 'vinyl') {
     const { artist, title } = cleanVinylMeta(item.sub, item.title);
     const token = localStorage.getItem(TOKEN_KEY);
@@ -598,7 +634,6 @@ async function fetchItemArtAndPrice(item, forceUpdate = false) {
     return updated;
   }
 
-  // 1B. RETRO GAMES
   if (item.cat === 'retro') {
     if (!item.img || forceUpdate) {
       const hits = await searchRetroCovers(item.title, item.sub, item.loc, item.badge);
@@ -616,7 +651,6 @@ async function fetchItemArtAndPrice(item, forceUpdate = false) {
   const { rawNum, cleanNum } = extractCardNumbers(item);
   const isFoilOrSpecial = /foil|holo|reverse|etched/i.test(`${item.title} ${item.badge}`);
 
-  // 2. POKÉMON
   if (tcgGame === 'pokemon') {
     const pokeQuery = cleanTitle.replace(/gold star/i, '☆').trim();
     const setTarget = normalizeStr(cleanSetName(item.sub));
@@ -690,7 +724,6 @@ async function fetchItemArtAndPrice(item, forceUpdate = false) {
     }
   }
 
-  // 3. YU-GI-OH!
   if (tcgGame === 'yugioh') {
     try {
       let card = null;
@@ -740,7 +773,6 @@ async function fetchItemArtAndPrice(item, forceUpdate = false) {
     } catch (e) {}
   }
 
-  // 4. MAGIC: THE GATHERING
   if (tcgGame === 'mtg') {
     try {
       const sRes = await fetchWithTimeout(`https://api.scryfall.com/cards/search?q=${encodeURIComponent(`!"${cleanTitle}"`)}&unique=prints`);
@@ -792,7 +824,6 @@ async function fetchItemArtAndPrice(item, forceUpdate = false) {
   return updated;
 }
 
-// Sync: bij automatisch opstarten alleen items die NOG NOOIT gecheckt zijn (!it.artChecked)
 async function syncMissingItems(onlyUnchecked = true) {
   await ensureConsoleImages();
 
@@ -1041,6 +1072,84 @@ document.getElementById('statsBox').onclick = () => {
 };
 
 // ==========================================
+// SORTEER- EN GROEPEERLOGICA (VOLLEDIGE COLLECTIE)
+// ==========================================
+function gradeScore(item) {
+  const b = `${item.badge || ''} ${item.status || ''}`.toLowerCase();
+  if (/psa\s*10|bgs\s*10|cgc\s*10/.test(b)) return 100;
+  if (/psa\s*9\.5|bgs\s*9\.5|cgc\s*9\.5/.test(b)) return 95;
+  if (/psa\s*9|bgs\s*9|cgc\s*9/.test(b)) return 90;
+  if (/psa\s*8|bgs\s*8|cgc\s*8/.test(b)) return 80;
+  if (/psa\s*7|bgs\s*7/.test(b)) return 70;
+  if (/psa\s*6|bgs\s*6/.test(b)) return 60;
+  if (/psa|bgs|cgc|ace/.test(b)) return 55;
+  if (/cib|sealed/.test(b)) return 50;
+  if (/1st ed|first edition|starlight|ghost|ultimate|gold star|shining/.test(b)) return 40;
+  if (/foil|holo/.test(b)) return 25;
+  if (/lp|vinyl/.test(b)) return 20;
+  if (/rom/.test(b)) return 5;
+  return 10;
+}
+
+function statusScore(item) {
+  if (item.status === 'playing') return 1;
+  if (item.status === 'backlog') return 2;
+  if (item.status === 'cib') return 3;
+  if (item.status === 'completed') return 4;
+  return 5;
+}
+
+function sortItemsList(list) {
+  const arr = [...list];
+  if (SORT_MODE === 'newest') return arr;
+
+  if (SORT_MODE === 'top10') {
+    return arr
+      .filter(it => (Number(it.val) || 0) > 0)
+      .sort((a, b) => (Number(b.val) || 0) - (Number(a.val) || 0))
+      .slice(0, 10);
+  }
+
+  if (SORT_MODE === 'val_desc') {
+    return arr.sort((a, b) => (Number(b.val) || 0) - (Number(a.val) || 0) || a.title.localeCompare(b.title, 'nl'));
+  }
+
+  if (SORT_MODE === 'val_asc') {
+    return arr.sort((a, b) => (Number(a.val) || 0) - (Number(b.val) || 0) || a.title.localeCompare(b.title, 'nl'));
+  }
+
+  if (SORT_MODE === 'grade_desc') {
+    return arr.sort((a, b) => gradeScore(b) - gradeScore(a) || (Number(b.val) || 0) - (Number(a.val) || 0));
+  }
+
+  if (SORT_MODE === 'status') {
+    return arr.sort((a, b) => statusScore(a) - statusScore(b) || a.title.localeCompare(b.title, 'nl'));
+  }
+
+  if (SORT_MODE === 'title_asc') {
+    return arr.sort((a, b) => (a.title || '').localeCompare(b.title || '', 'nl'));
+  }
+
+  if (SORT_MODE === 'title_desc') {
+    return arr.sort((a, b) => (b.title || '').localeCompare(a.title || '', 'nl'));
+  }
+
+  if (SORT_MODE === 'group_sub') {
+    return arr.sort((a, b) => {
+      const gA = ACTIVE_CAT === 'all' ? `${catGroupLabel(a.cat)} • ${a.sub || 'Overig'}` : (a.sub || 'Overig');
+      const gB = ACTIVE_CAT === 'all' ? `${catGroupLabel(b.cat)} • ${b.sub || 'Overig'}` : (b.sub || 'Overig');
+      return gA.localeCompare(gB, 'nl') || (a.title || '').localeCompare(b.title || '', 'nl');
+    });
+  }
+
+  if (SORT_MODE === 'group_loc') {
+    return arr.sort((a, b) => (a.loc || 'Overig').localeCompare(b.loc || 'Overig', 'nl') || (a.title || '').localeCompare(b.title || '', 'nl'));
+  }
+
+  return arr;
+}
+
+// ==========================================
 // CONSOLE NAVIGATIE & RENDER KIOSK
 // ==========================================
 window.openConsoleView = function(consoleName) {
@@ -1059,10 +1168,22 @@ window.backToAllConsoles = function() {
   renderVault();
 };
 
+function syncAddModalFields(preselectConsole = '') {
+  const cat = document.getElementById('inpCat').value;
+  const isRetroGame = cat === 'retro';
+  document.getElementById('subTextWrap').style.display = isRetroGame ? 'none' : 'flex';
+  document.getElementById('subConsoleWrap').style.display = isRetroGame ? 'flex' : 'none';
+  if (isRetroGame) {
+    populateAddConsoleDropdown(preselectConsole || SELECTED_CONSOLE || 'PlayStation 1');
+  }
+}
+
+document.getElementById('inpCat').onchange = () => syncAddModalFields();
+
 window.quickAddGameForConsole = function(consoleName) {
   document.getElementById('inpCat').value = 'retro';
-  document.getElementById('inpSub').value = consoleName;
-  document.getElementById('inpLoc').value = consoleName.toLowerCase().startsWith('steam deck') ? 'Steam Deck (Emulation)' : 'Retro vitrine';
+  syncAddModalFields(consoleName);
+  document.getElementById('inpLoc').value = consoleName.toLowerCase().startsWith('steam deck') ? 'Steam Deck (Emulation)' : getConsoleMeta(consoleName).loc;
   document.getElementById('addModal').style.display = 'flex';
 };
 
@@ -1105,9 +1226,9 @@ function renderVault() {
   const breadcrumb = document.getElementById('retroBreadcrumb');
 
   // RETRO TAB -> STAP 1: TOON ALLE CONSOLES ALS KAARTEN
-  if (ACTIVE_CAT === 'retro' && !SELECTED_CONSOLE && !SEARCH_QUERY) {
+  if (ACTIVE_CAT === 'retro' && !SELECTED_CONSOLE && !SEARCH_QUERY && SORT_MODE !== 'top10') {
     breadcrumb.style.display = 'none';
-    const allConsoles = getAllConsoles().filter(c => {
+    let allConsoles = getAllConsoles().filter(c => {
       if (ACTIVE_RETRO_FILTER === 'physical') return c.type !== 'steamdeck';
       if (ACTIVE_RETRO_FILTER === 'steamdeck') return c.type === 'steamdeck';
       if (ACTIVE_RETRO_FILTER === 'backlog') {
@@ -1117,13 +1238,22 @@ function renderVault() {
     });
 
     const retroItems = ITEMS.filter(it => it.cat === 'retro');
+    const gameCountFor = name => retroItems.filter(it => normalizeConsoleName(it.sub, it.loc, it.badge) === name).length;
+    const valFor = name => retroItems.filter(it => normalizeConsoleName(it.sub, it.loc, it.badge) === name).reduce((s, it) => s + (Number(it.val) || 0), 0);
+
+    if (SORT_MODE === 'title_asc') allConsoles.sort((a, b) => a.name.localeCompare(b.name, 'nl'));
+    else if (SORT_MODE === 'title_desc') allConsoles.sort((a, b) => b.name.localeCompare(a.name, 'nl'));
+    else if (SORT_MODE === 'val_desc') allConsoles.sort((a, b) => valFor(b.name) - valFor(a.name));
+    else if (SORT_MODE === 'group_loc') allConsoles.sort((a, b) => (a.loc || '').localeCompare(b.loc || '', 'nl'));
+    else allConsoles.sort((a, b) => gameCountFor(b.name) - gameCountFor(a.name));
+
     const retroVal = retroItems.reduce((s, it) => s + (Number(it.val) || 0), 0);
     document.getElementById('totalCount').textContent = `${allConsoles.length} consoles`;
     document.getElementById('totalValue').textContent = retroVal > 0 ? `€${retroVal.toLocaleString('nl-BE')}` : '—';
 
     grid.innerHTML = allConsoles.map(c => {
-      const games = retroItems.filter(it => normalizeConsoleName(it.sub, it.loc, it.badge) === c.name);
-      const cVal = games.reduce((s, it) => s + (Number(it.val) || 0), 0);
+      const count = gameCountFor(c.name);
+      const cVal = valFor(c.name);
       const safeName = c.name.replace(/'/g, "\\'");
       return `
         <article class="kiosk-card console-hub" onclick="openConsoleView('${safeName}')">
@@ -1135,7 +1265,7 @@ function renderVault() {
             }
             <span class="badge-top">${c.type === 'steamdeck' ? '🎮 Steam Deck' : '🕹️ Hardware'}</span>
             <button class="console-edit-btn" title="Bewerk console-afbeelding & info" onclick="openConsoleEditor(event, '${safeName}')">✏️</button>
-            <span class="badge-val">${games.length} ${games.length === 1 ? 'item' : 'games'}</span>
+            <span class="badge-val">${count} ${count === 1 ? 'item' : 'games'}</span>
           </div>
           <div class="card-body">
             <div class="card-title">${c.name}</div>
@@ -1162,21 +1292,43 @@ function renderVault() {
     breadcrumb.style.display = 'none';
   }
 
-  const list = getFilteredItems();
+  const filtered = getFilteredItems();
+  const list = sortItemsList(filtered);
   const totalVal = list.reduce((sum, it) => sum + ((Number(it.val) || 0) * (Number(it.qty) || 1)), 0);
   document.getElementById('totalCount').textContent = list.length;
   document.getElementById('totalValue').textContent = totalVal > 0 ? `€${totalVal.toLocaleString('nl-BE', { minimumFractionDigits: 0, maximumFractionDigits: 2 })}` : '—';
 
   if (list.length === 0) {
-    grid.innerHTML = `<div class="muted" style="grid-column:1/-1;text-align:center;padding:40px 16px">Nog geen games in deze selectie. Klik op <b>+ Game toevoegen</b> of importeer je <b>steamdeck-roms.json</b> via ⚙️.</div>`;
+    grid.innerHTML = `<div class="muted" style="grid-column:1/-1;text-align:center;padding:40px 16px">Nog geen items in deze selectie. Klik op <b>+ Nieuw</b> of importeer een bestand via ⚙️.</div>`;
     return;
   }
 
-  grid.innerHTML = list.map(item => {
+  const useGroups = SORT_MODE === 'group_sub' || SORT_MODE === 'group_loc';
+  let lastGroup = null;
+  const htmlParts = [];
+
+  list.forEach((item, idx) => {
+    if (useGroups) {
+      const grp = SORT_MODE === 'group_loc'
+        ? (item.loc || 'Overige locatie')
+        : (ACTIVE_CAT === 'all' ? `${catGroupLabel(item.cat)} — ${item.sub || 'Overig'}` : (item.sub || 'Overig'));
+
+      if (grp !== lastGroup) {
+        const grpCount = list.filter(x => {
+          const g = SORT_MODE === 'group_loc'
+            ? (x.loc || 'Overige locatie')
+            : (ACTIVE_CAT === 'all' ? `${catGroupLabel(x.cat)} — ${x.sub || 'Overig'}` : (x.sub || 'Overig'));
+          return g === grp;
+        }).length;
+        htmlParts.push(`<div class="group-header"><span>${grp}</span><span class="cnt">${grpCount} ${grpCount === 1 ? 'item' : 'items'}</span></div>`);
+        lastGroup = grp;
+      }
+    }
+
     const isTcg = TCG_CATS.includes(item.cat);
     const isContain = isTcg || item.cat === 'retro';
     const stText = statusBadgeText(item.status);
-    return `
+    htmlParts.push(`
       <article class="kiosk-card ${isTcg ? 'tcg' : item.cat}" data-id="${item.id}">
         <div class="art-box ${isContain ? 'tcg-contain' : ''}">
           ${item.img
@@ -1186,6 +1338,7 @@ function renderVault() {
           }
           ${item.badge ? `<span class="badge-top">${item.badge}</span>` : ''}
           ${stText ? `<span class="badge-status">${stText}</span>` : ''}
+          ${SORT_MODE === 'top10' ? `<span class="badge-rank">👑 #${idx + 1}</span>` : ''}
           ${Number(item.val) > 0 ? `<span class="badge-val">€${item.val}</span>` : ''}
         </div>
         <div class="card-body">
@@ -1194,9 +1347,10 @@ function renderVault() {
           <div class="card-loc">📍 ${item.loc || 'Collectie'}</div>
         </div>
       </article>
-    `;
-  }).join('');
+    `);
+  });
 
+  grid.innerHTML = htmlParts.join('');
   grid.querySelectorAll('.kiosk-card').forEach(card => {
     card.onclick = () => openDetailModal(card.dataset.id);
   });
@@ -1236,7 +1390,14 @@ document.getElementById('searchInput').oninput = (e) => {
   renderVault();
 };
 
-// Handmatige Live Sync zoekt nogmaals voor alle items die nog een afbeelding of prijs missen
+const sortSel = document.getElementById('sortSelect');
+sortSel.value = SORT_MODE;
+sortSel.onchange = (e) => {
+  SORT_MODE = e.target.value;
+  localStorage.setItem(SORT_PREF_KEY, SORT_MODE);
+  renderVault();
+};
+
 document.getElementById('btnSyncLive').onclick = () => syncMissingItems(false);
 
 document.getElementById('btnRandomPick').onclick = () => {
@@ -1244,7 +1405,6 @@ document.getElementById('btnRandomPick').onclick = () => {
   crypto.getRandomValues(buf);
   const box = document.getElementById('spotlightBox');
 
-  // 1. RETRO TAB -> CONSOLE PICK OF THE DAY
   if (ACTIVE_CAT === 'retro' && !SELECTED_CONSOLE) {
     const consoles = getAllConsoles();
     if (!consoles.length) return;
@@ -1273,7 +1433,6 @@ document.getElementById('btnRandomPick').onclick = () => {
     return;
   }
 
-  // 2. ALLES TAB -> AVOND-COMBINATIE
   if (ACTIVE_CAT === 'all') {
     const vinyls = ITEMS.filter(it => it.cat === 'vinyl');
     const retros = ITEMS.filter(it => it.cat === 'retro');
@@ -1332,6 +1491,11 @@ window.openDetailModal = function(id) {
          ${item.img ? `<img src="${item.img}" style="object-fit:${isContain ? 'contain' : 'cover'}">` : catIcon(item.cat)}
        </div>`;
 
+  const consoles = getAllConsoles();
+  const subEditorHtml = item.cat === 'retro'
+    ? `<select id="editSubInp" style="flex:1;padding:5px 8px">${consoles.map(c => `<option value="${c.name}" ${c.name === item.sub ? 'selected' : ''}>${c.name}</option>`).join('')}</select>`
+    : `<input id="editSubInp" type="text" value="${(item.sub || '').replace(/"/g, '&quot;')}" style="flex:1;padding:5px 8px">`;
+
   document.getElementById('detailContent').innerHTML = `
     <div class="modal-head">
       <span class="eyebrow">${item.badge || item.cat.toUpperCase()}</span>
@@ -1348,6 +1512,10 @@ window.openDetailModal = function(id) {
     <div id="versionPickerBox" style="display:none;margin-top:10px;padding:10px;background:rgba(255,255,255,.03);border-radius:12px;border:1px solid var(--border)"></div>
 
     <div class="detail-meta">
+      <div style="display:flex;align-items:center;gap:8px">
+        <span>${item.cat === 'retro' ? '🎮 <b>Console:</b>' : '📀 <b>Set / Artiest:</b>'}</span>
+        ${subEditorHtml}
+      </div>
       <div style="display:flex;align-items:center;gap:8px">
         <span>📍 <b>Locatie:</b></span>
         <input id="editLocInp" type="text" value="${(item.loc || '').replace(/"/g, '&quot;')}" style="flex:1;padding:5px 8px">
@@ -1393,6 +1561,8 @@ window.openDetailModal = function(id) {
 window.saveDetailEdits = function(id) {
   const item = ITEMS.find(x => x.id === id);
   if (!item) return;
+  const subVal = document.getElementById('editSubInp').value.trim();
+  item.sub = item.cat === 'retro' ? normalizeConsoleName(subVal, item.loc, item.badge) : subVal;
   item.val = parseFloat(document.getElementById('editValInp').value) || 0;
   item.loc = document.getElementById('editLocInp').value.trim() || 'Collectie';
   item.img = document.getElementById('editImgInp').value.trim();
@@ -1433,10 +1603,17 @@ window.deleteItem = function(id) {
   saveItems();
   document.getElementById('detailModal').style.display = 'none';
   renderVault();
-  showToast('Item verwijderd uit de Vault');
+  showToast('Item verwijderd uit The Vault');
 };
 
-document.getElementById('btnOpenAdd').onclick = () => document.getElementById('addModal').style.display = 'flex';
+document.getElementById('btnOpenAdd').onclick = () => {
+  if (ACTIVE_CAT === 'retro') {
+    document.getElementById('inpCat').value = 'retro';
+  }
+  syncAddModalFields(SELECTED_CONSOLE || '');
+  document.getElementById('addModal').style.display = 'flex';
+};
+
 document.getElementById('btnOpenTools').onclick = () => {
   document.getElementById('inpDiscogsToken').value = localStorage.getItem(TOKEN_KEY) || '';
   document.getElementById('inpRawgKey').value = localStorage.getItem(RAWG_KEY) || '';
@@ -1448,10 +1625,13 @@ document.querySelectorAll('[data-close]').forEach(b => {
 
 document.getElementById('btnAutoCover').onclick = async () => {
   const cat = document.getElementById('inpCat').value;
+  const subVal = cat === 'retro'
+    ? document.getElementById('inpConsoleSelect').value
+    : document.getElementById('inpSub').value.trim();
   const temp = {
     cat: cat === 'console' ? 'retro' : cat,
     title: document.getElementById('inpTitle').value.trim(),
-    sub: document.getElementById('inpSub').value.trim(),
+    sub: subVal,
     badge: document.getElementById('inpBadge').value.trim(),
     val: 0, img: '', livePrice: true
   };
@@ -1488,15 +1668,22 @@ document.getElementById('btnSaveItem').onclick = async () => {
 
   const badge = document.getElementById('inpBadge').value.trim();
   const isGraded = /psa|bgs|cgc|ace/i.test(badge);
+  const rawSub = cat === 'retro'
+    ? document.getElementById('inpConsoleSelect').value
+    : document.getElementById('inpSub').value.trim();
+  const locInput = document.getElementById('inpLoc').value.trim();
+  const sub = cat === 'retro' ? normalizeConsoleName(rawSub, locInput, badge) : rawSub;
+
   const newItem = {
     id: 'it_' + Date.now(),
     cat,
     title,
-    sub: document.getElementById('inpSub').value.trim(),
+    sub,
+    rawSub,
     badge,
     status: document.getElementById('inpStatus').value,
     val: parseFloat(document.getElementById('inpVal').value) || 0,
-    loc: document.getElementById('inpLoc').value.trim() || 'Collectie',
+    loc: locInput || (cat === 'retro' ? getConsoleMeta(sub).loc : 'Collectie'),
     img: document.getElementById('inpImg').value.trim(),
     note: document.getElementById('inpNote').value.trim(),
     livePrice: !isGraded,
@@ -1509,7 +1696,7 @@ document.getElementById('btnSaveItem').onclick = async () => {
   renderVault();
   document.getElementById('addModal').style.display = 'none';
   ['inpTitle', 'inpSub', 'inpBadge', 'inpVal', 'inpLoc', 'inpImg', 'inpNote'].forEach(id => document.getElementById(id).value = '');
-  showToast('Toegevoegd aan De Wolf Vault!');
+  showToast('Toegevoegd aan The Vault!');
 };
 
 // ==========================================
@@ -1556,7 +1743,6 @@ document.getElementById('smartImportFile').onchange = async (e) => {
 
     if (text.startsWith('[') || text.startsWith('{')) {
       let parsed = JSON.parse(text);
-      // Herstel ook custom consoles als het een volledige v12 backup is
       if (parsed && !Array.isArray(parsed) && Array.isArray(parsed.customConsoles)) {
         CUSTOM_CONSOLES = parsed.customConsoles;
         saveCustomConsoles();
@@ -1577,6 +1763,7 @@ document.getElementById('smartImportFile').onchange = async (e) => {
           }
           ITEMS.unshift({
             ...row,
+            rawSub: row.sub || '',
             sub,
             id: row.id || ('imp_' + Date.now() + '_' + idx),
             artChecked: Boolean(row.img)
@@ -1717,7 +1904,7 @@ document.getElementById('smartImportFile').onchange = async (e) => {
     document.getElementById('toolsModal').style.display = 'none';
 
     if (added === 0 && skipped > 0) {
-      return showToast(`Alle ${skipped} items stonden al in je Vault!`);
+      return showToast(`Alle ${skipped} items stonden al in The Vault!`);
     }
     if (added === 0) {
       return showToast('0 items herkend. Controleer het bestand.');
@@ -1744,7 +1931,8 @@ document.getElementById('btnSaveKeys').onclick = () => {
 
 document.getElementById('btnExportJson').onclick = () => {
   const payload = {
-    version: 12,
+    version: 13,
+    app: 'The Vault',
     exportedAt: new Date().toISOString(),
     items: ITEMS,
     customConsoles: CUSTOM_CONSOLES,
@@ -1753,7 +1941,7 @@ document.getElementById('btnExportJson').onclick = () => {
   const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
   const a = document.createElement('a');
   a.href = URL.createObjectURL(blob);
-  a.download = 'de-wolf-vault-backup.json';
+  a.download = 'the-vault-backup.json';
   a.click();
 };
 
@@ -1767,7 +1955,8 @@ document.getElementById('btnResetStarter').onclick = () => {
   document.getElementById('toolsModal').style.display = 'none';
 };
 
-// Init: toon meteen alles vanuit localStorage zonder onnodig herladen van al gecheckte ROMs
+// Init
+migratePlaystationItems();
 renderVault();
 ensureConsoleImages();
 if (ITEMS.some(it => !it.img && !it.artChecked && SYNCABLE_CATS.includes(it.cat))) {
