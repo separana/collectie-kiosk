@@ -3,11 +3,11 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
-  <title>De Wolf Vault – Vinyl, TCG &amp; Retro Kiosk</title>
+  <title>The Vault – Vinyl, TCG &amp; Retro Kiosk</title>
   <meta name="theme-color" content="#090b0f">
   <link rel="manifest" href="manifest.json">
   <link rel="icon" type="image/jpeg" href="icon.jpg">
-  <link rel="stylesheet" href="style.css?v=12">
+  <link rel="stylesheet" href="style.css?v=13">
 </head>
 <body>
   <header class="vault-header">
@@ -15,7 +15,7 @@
       <div class="top-row">
         <div>
           <div class="eyebrow">PERSOONLIJKE COLLECTIE KIOSK</div>
-          <h1>De Wolf Vault</h1>
+          <h1>The Vault</h1>
         </div>
         <div class="stats-glass" id="statsBox" title="Tik voor waarde-verdeling per categorie" style="cursor:pointer">
           <div class="stat-block">
@@ -61,6 +61,18 @@
           <span>🔍</span>
           <input id="searchInput" type="search" placeholder="Zoek op artiest, kaart, set, console, game of locatie...">
         </div>
+        <select id="sortSelect" class="sort-select" title="Orden je collectie">
+          <option value="newest">🕒 Nieuwste eerst</option>
+          <option value="top10">👑 Top 10 Pronkstukken</option>
+          <option value="val_desc">💶 Waarde (Hoog → Laag)</option>
+          <option value="val_asc">🪙 Waarde (Laag → Hoog)</option>
+          <option value="grade_desc">🏆 Grade / Staat (Hoog → Laag)</option>
+          <option value="status">🎮 Speelstatus (Bezig → Backlog)</option>
+          <option value="title_asc">🔤 Naam (A → Z)</option>
+          <option value="title_desc">🔠 Naam (Z → A)</option>
+          <option value="group_sub">🎨 Groepeer: Artiest / Set / Console</option>
+          <option value="group_loc">📍 Groepeer: Opslaglocatie</option>
+        </select>
         <button id="btnSyncLive" class="btn-glass" title="Zoek opnieuw naar ontbrekende hoezen en prijzen">🔄 Live Sync</button>
         <button id="btnRandomPick" class="btn-gold">🎲 Kies voor vanavond</button>
         <button id="btnOpenAdd" class="btn-glass">+ Nieuw</button>
@@ -99,14 +111,22 @@
           </select>
         </label>
         <label>Titel / Kaartnaam / Game / Consolenaam
-          <input id="inpTitle" type="text" placeholder="bv. Pokémon SoulSilver of Steam Deck – GameCube">
+          <input id="inpTitle" type="text" placeholder="bv. Final Fantasy VII / Pokémon SoulSilver">
         </label>
-        <label>Artiest / Setnaam / Console
-          <input id="inpSub" type="text" placeholder="bv. Nintendo DS / Steam Deck – PlayStation 2 / EX Deoxys">
+
+        <!-- Standaard tekstveld voor Vinyl & TCG -->
+        <label id="subTextWrap">Artiest / Setnaam / Subtitel
+          <input id="inpSub" type="text" placeholder="bv. Arctic Monkeys / EX Deoxys / Duskmourn">
         </label>
+
+        <!-- Console keuzemenu voor Retro Games -->
+        <label id="subConsoleWrap" style="display:none">Console / Systeem
+          <select id="inpConsoleSelect"></select>
+        </label>
+
         <div class="form-row-2">
           <label>Badge / Grade / Staat
-            <input id="inpBadge" type="text" placeholder="bv. CIB / ROM / PSA 10">
+            <input id="inpBadge" type="text" placeholder="bv. CIB / Disc / ROM / PSA 10">
           </label>
           <label>Waarde (€)
             <input id="inpVal" type="number" step="0.01" placeholder="0">
@@ -130,12 +150,12 @@
           <input id="inpImg" type="url" placeholder="https://...">
         </label>
         <label>Persoonlijke notitie
-          <input id="inpNote" type="text" placeholder="bv. Inclusief Pokéwalker">
+          <input id="inpNote" type="text" placeholder="bv. Compleet met boekje">
         </label>
       </div>
       <div class="modal-actions">
         <button id="btnAutoCover" class="btn-glass">🖼️ Zoek afbeelding &amp; prijs</button>
-        <button id="btnSaveItem" class="btn-gold">Opslaan in Vault</button>
+        <button id="btnSaveItem" class="btn-gold">Opslaan in The Vault</button>
       </div>
     </div>
   </div>
@@ -177,10 +197,10 @@
   </div>
 
   <div id="toast" class="toast"></div>
-  <script src="script.js?v=12" defer></script>
+  <script src="script.js?v=13" defer></script>
   <script>
     if ('serviceWorker' in navigator) {
-      navigator.serviceWorker.register('./sw.js?v=12').then(reg => reg.update());
+      navigator.serviceWorker.register('./sw.js?v=13').then(reg => reg.update());
     }
   </script>
 </body>
