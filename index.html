@@ -5,10 +5,10 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
   <title>The Vault – Vinyl, TCG &amp; Retro Kiosk</title>
   <meta name="theme-color" content="#090b0f">
- <link rel="manifest" href="manifest.json?v=14">
+  <link rel="manifest" href="manifest.json?v=14">
   <link rel="icon" type="image/jpeg" href="icon.jpg?v=14">
   <link rel="apple-touch-icon" href="icon.jpg?v=14">
-  <link rel="stylesheet" href="style.css?v=13">
+  <link rel="stylesheet" href="style.css?v=14">
 </head>
 <body>
   <header class="vault-header">
@@ -49,10 +49,11 @@
         <button class="sub-pill" data-subcat="mtg">🧙‍♂️ Magic (MTG)</button>
       </div>
 
-      <!-- SUBFILTER VOOR RETRO -->
+      <!-- SUBFILTER VOOR RETRO & STEAM -->
       <div id="retroSubBar" class="sub-filter-bar" style="display:none">
         <button class="sub-pill active" data-retrofilter="all">Alle Consoles</button>
         <button class="sub-pill" data-retrofilter="physical">🕹️ Fysieke Hardware</button>
+        <button class="sub-pill" data-retrofilter="steam">💻 Steam Library</button>
         <button class="sub-pill" data-retrofilter="steamdeck">🎮 Steam Deck Emulatie</button>
         <button class="sub-pill" data-retrofilter="backlog">📋 Backlog Games</button>
       </div>
@@ -65,6 +66,7 @@
         <select id="sortSelect" class="sort-select" title="Orden je collectie">
           <option value="newest">🕒 Nieuwste eerst</option>
           <option value="top10">👑 Top 10 Pronkstukken</option>
+          <option value="playtime_desc">⏱️ Speeltijd (Meeste uren)</option>
           <option value="val_desc">💶 Waarde (Hoog → Laag)</option>
           <option value="val_asc">🪙 Waarde (Laag → Hoog)</option>
           <option value="grade_desc">🏆 Grade / Staat (Hoog → Laag)</option>
@@ -74,10 +76,11 @@
           <option value="group_sub">🎨 Groepeer: Artiest / Set / Console</option>
           <option value="group_loc">📍 Groepeer: Opslaglocatie</option>
         </select>
+        <button id="btnSyncSteam" class="btn-glass" title="Synchroniseer je Steam-bibliotheek via Cloudflare Worker">💻 Steam Sync</button>
         <button id="btnSyncLive" class="btn-glass" title="Zoek opnieuw naar ontbrekende hoezen en prijzen">🔄 Live Sync</button>
         <button id="btnRandomPick" class="btn-gold">🎲 Kies voor vanavond</button>
         <button id="btnOpenAdd" class="btn-glass">+ Nieuw</button>
-        <button id="btnOpenTools" class="btn-glass" title="Import (Steam Deck / Collectr / Discogs) & API's">⚙️</button>
+        <button id="btnOpenTools" class="btn-glass" title="Import (Steam / Collectr / Discogs) & API's">⚙️</button>
       </div>
     </div>
   </header>
@@ -107,7 +110,7 @@
             <option value="pokemon">⚡ TCG – Pokémon</option>
             <option value="yugioh">🐉 TCG – Yu-Gi-Oh!</option>
             <option value="mtg">🧙‍♂️ TCG – Magic: The Gathering</option>
-            <option value="retro">🕹️ Retro Game / Arcade</option>
+            <option value="retro">🕹️ Game (Retro / Arcade / Steam)</option>
             <option value="console">🎮 Nieuwe Console / Systeem</option>
           </select>
         </label>
@@ -120,7 +123,7 @@
           <input id="inpSub" type="text" placeholder="bv. Arctic Monkeys / EX Deoxys / Duskmourn">
         </label>
 
-        <!-- Console keuzemenu voor Retro Games -->
+        <!-- Console keuzemenu voor Games -->
         <label id="subConsoleWrap" style="display:none">Console / Systeem
           <select id="inpConsoleSelect"></select>
         </label>
@@ -165,7 +168,7 @@
   <div id="toolsModal" class="modal-backdrop" style="display:none">
     <div class="modal-card">
       <div class="modal-head">
-        <h2>Import (Steam Deck, Collectr &amp; Discogs) &amp; API's</h2>
+        <h2>Import (Steam, Collectr &amp; Discogs) &amp; API's</h2>
         <button class="icon-close" data-close="toolsModal">✕</button>
       </div>
 
@@ -181,13 +184,18 @@
       </div>
 
       <div class="form-grid" style="margin-top:14px;padding-top:14px;border-top:1px solid rgba(255,255,255,.08)">
-        <label>Optioneel: RAWG API Key (voor haarscherpe game-covers op elk platform)
+        <label>Steam Proxy Worker URL (live Steam-bibliotheek &amp; speeltijd)
+          <input id="inpSteamWorkerUrl" type="url" placeholder="https://steam-proxy.dewolfnike.workers.dev">
+        </label>
+        <button id="btnModalSteamSync" class="btn-gold">💻 Nu Steam bibliotheek synchroniseren</button>
+
+        <label style="margin-top:6px">Optioneel: RAWG API Key (voor haarscherpe game-covers op elk platform)
           <input id="inpRawgKey" type="password" placeholder="Gratis key van rawg.io/apidocs">
         </label>
         <label>Optioneel: Discogs Personal Access Token (voor live Vinyl prijzen in €)
           <input id="inpDiscogsToken" type="password" placeholder="Plak je Discogs token">
         </label>
-        <button id="btnSaveKeys" class="btn-glass">🔑 Keys opslaan &amp; ontbrekende covers zoeken</button>
+        <button id="btnSaveKeys" class="btn-glass">🔑 Instellingen opslaan &amp; ontbrekende covers zoeken</button>
       </div>
 
       <div class="tool-block" style="display:flex;gap:8px;flex-wrap:wrap;margin-top:14px;padding-top:14px;border-top:1px solid rgba(255,255,255,.08)">
@@ -198,10 +206,10 @@
   </div>
 
   <div id="toast" class="toast"></div>
-  <script src="script.js?v=13" defer></script>
+  <script src="script.js?v=14" defer></script>
   <script>
     if ('serviceWorker' in navigator) {
-      navigator.serviceWorker.register('./sw.js?v=13').then(reg => reg.update());
+      navigator.serviceWorker.register('./sw.js?v=14').then(reg => reg.update());
     }
   </script>
 </body>
