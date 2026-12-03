@@ -1,6 +1,15 @@
 // Basisprofielen voor jouw consoles + Wikipedia-paginatitels voor automatische echte hardwarefoto's
 const CONSOLE_PROFILES = [
   {
+    name: 'Steam Library',
+    type: 'steam',
+    loc: 'PC / Steam Deck',
+    badge: 'PC & Steam Deck • Digitaal',
+    wikiPage: 'Steam (service)',
+    libretroDir: '',
+    rawgPlatform: 4
+  },
+  {
     name: 'PlayStation 1',
     type: 'physical',
     loc: 'Retro opstelling',
@@ -178,6 +187,8 @@ const CONSOLE_ART_CACHE_KEY = 'de-wolf-console-art-v1';
 const SORT_PREF_KEY = 'the-vault-sort-v1';
 const TOKEN_KEY = 'de-wolf-discogs-token';
 const RAWG_KEY = 'de-wolf-rawg-key';
+const STEAM_WORKER_KEY = 'de-wolf-steam-worker-url';
+const DEFAULT_STEAM_WORKER = 'https://steam-proxy.dewolfnike.workers.dev';
 const TCG_CATS = ['pokemon', 'yugioh', 'mtg', 'tcg'];
 const SYNCABLE_CATS = ['vinyl', 'pokemon', 'yugioh', 'mtg', 'tcg', 'retro'];
 
@@ -193,7 +204,7 @@ let SORT_MODE = localStorage.getItem(SORT_PREF_KEY) || 'newest';
 
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 
-async function fetchWithTimeout(url, options = {}, timeoutMs = 3200) {
+async function fetchWithTimeout(url, options = {}, timeoutMs = 4000) {
   const controller = new AbortController();
   const id = setTimeout(() => controller.abort(), timeoutMs);
   try {
@@ -222,7 +233,7 @@ function showToast(msg) {
   const t = document.getElementById('toast');
   t.textContent = msg;
   t.classList.add('show');
-  setTimeout(() => t.classList.remove('show'), 2700);
+  setTimeout(() => t.classList.remove('show'), 2900);
 }
 
 function catIcon(cat) {
@@ -252,6 +263,12 @@ function statusBadgeText(status) {
   return '';
 }
 
+function formatPlaytime(hours) {
+  const h = Number(hours) || 0;
+  if (h <= 0) return '0 u';
+  return `${h.toLocaleString('nl-BE', { maximumFractionDigits: 1 })} u`;
+}
+
 function detectTcgType(title, sub, badge, rawCat = '') {
   const hay = `${rawCat} ${title} ${sub} ${badge}`.toLowerCase();
   if (/yu-gi-oh|yugioh|cyber end|blue-eyes|dark magician|exodia|crv-|lob-|mrd-|sdk-|sdy-|bpt-|ct0/i.test(hay)) return 'yugioh';
@@ -263,10 +280,13 @@ function normalizeStr(s) {
   return (s || '').toLowerCase().replace(/[^a-z0-9]/g, '');
 }
 
-// FIXED: Controleert PS4, PS3 en PS2 eerst, en gebruikt alleen Steam Deck prefix als 'steam deck' of 'emulator' erin staat
+// Controleert Steam Library, PS4/PS3/PS2 en Steam Deck prefixen
 function normalizeConsoleName(rawSub, loc = '', badge = '') {
   const s = (rawSub || '').trim();
   const low = `${s} ${loc} ${badge}`.toLowerCase();
+
+  if (/^steam library$/i.test(s) || /\bsteam\s*library\b/.test(low)) return 'Steam Library';
+
   const isSteamDeck = /steam deck|emulator|emulation/i.test(low) || s.toLowerCase().startsWith('steam deck');
 
   if (/arcade|flipperkast|pachislo|gottlieb|sinbad/i.test(low)) return 'Arcade & Pachislo';
@@ -299,11 +319,15 @@ function normalizeConsoleName(rawSub, loc = '', badge = '') {
   return base;
 }
 
-// Eenmalige herstel-migratie voor items die door de oude PS1-regex verkeerd gegroepeerd waren
 function migratePlaystationItems() {
   let changed = false;
   for (const it of ITEMS) {
     if (it.cat !== 'retro') continue;
+    if (it.steamAppId && it.sub !== 'Steam Library') {
+      it.sub = 'Steam Library';
+      changed = true;
+      continue;
+    }
     const hint = `${it.rawSub || ''} ${it.sub || ''} ${it.note || ''} ${it.badge || ''} ${it.loc || ''}`;
     if (/\b(ps2|playstation\s*2)\b/i.test(hint) && !/playStation\s*2/i.test(it.sub || '')) {
       it.sub = normalizeConsoleName('PlayStation 2', it.loc, it.badge);
@@ -340,7 +364,9 @@ function getAllConsoles() {
     map.set(c.name, {
       ...existing,
       name: c.name,
-      type: c.name.toLowerCase().startsWith('steam deck') ? 'steamdeck' : (c.type || existing.type || 'physical'),
+      type: c.name === 'Steam Library'
+        ? 'steam'
+        : (c.name.toLowerCase().startsWith('steam deck') ? 'steamdeck' : (c.type || existing.type || 'physical')),
       loc: c.loc || existing.loc || 'Collectie',
       badge: c.badge || existing.badge || 'Console',
       img: c.img || CONSOLE_ART_CACHE[c.name] || existing.img || '',
@@ -355,12 +381,13 @@ function getAllConsoles() {
     const cName = normalizeConsoleName(it.sub, it.loc, it.badge);
     if (!map.has(cName)) {
       const extra = EXTRA_CONSOLE_META[cName] || {};
+      const isSteam = cName === 'Steam Library';
       const isDeck = cName.toLowerCase().startsWith('steam deck');
       map.set(cName, {
         name: cName,
-        type: extra.type || (isDeck ? 'steamdeck' : 'physical'),
-        loc: isDeck ? 'Steam Deck (Emulation)' : (it.loc || 'Retro collectie'),
-        badge: isDeck ? 'Emulator • Steam Deck' : 'Console',
+        type: extra.type || (isSteam ? 'steam' : (isDeck ? 'steamdeck' : 'physical')),
+        loc: isSteam ? 'PC / Steam Deck' : (isDeck ? 'Steam Deck (Emulation)' : (it.loc || 'Retro collectie')),
+        badge: isSteam ? 'PC & Steam Deck • Digitaal' : (isDeck ? 'Emulator • Steam Deck' : 'Console'),
         img: CONSOLE_ART_CACHE[cName] || extra.img || '',
         wikiPage: extra.wikiPage || cName.replace(/^Steam Deck\s*–\s*/i, ''),
         libretroDir: extra.libretroDir || '',
@@ -376,7 +403,7 @@ function getConsoleMeta(consoleName) {
   const all = getAllConsoles();
   return all.find(c => c.name === consoleName) || {
     name: consoleName,
-    type: consoleName.toLowerCase().startsWith('steam deck') ? 'steamdeck' : 'physical',
+    type: consoleName === 'Steam Library' ? 'steam' : (consoleName.toLowerCase().startsWith('steam deck') ? 'steamdeck' : 'physical'),
     libretroDir: '',
     rawgPlatform: ''
   };
@@ -387,6 +414,82 @@ function populateAddConsoleDropdown(preselect = '') {
   if (!sel) return;
   const consoles = getAllConsoles();
   sel.innerHTML = consoles.map(c => `<option value="${c.name}" ${c.name === preselect ? 'selected' : ''}>${c.name}</option>`).join('');
+}
+
+// ==========================================
+// STEAM LIBRARY SYNC (VIA CLOUDFLARE WORKER)
+// ==========================================
+async function syncSteamLibrary(silent = false) {
+  const workerUrl = (localStorage.getItem(STEAM_WORKER_KEY) || DEFAULT_STEAM_WORKER).replace(/\/+$/, '');
+  if (!silent) showToast('Steam bibliotheek synchroniseren...');
+
+  try {
+    const res = await fetchWithTimeout(workerUrl, {}, 8000);
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    const data = await res.json();
+    const games = Array.isArray(data.games) ? data.games : [];
+
+    if (games.length === 0) {
+      if (!silent) showToast('0 Steam games ontvangen — check je Steam privacy (Gamedetails = Openbaar).');
+      return;
+    }
+
+    let added = 0;
+    let updated = 0;
+
+    for (const g of games) {
+      const appId = String(g.appid);
+      const hours = Number(g.playtimeHours) || 0;
+      const badgeTxt = hours > 0 ? `💻 Steam • ${formatPlaytime(hours)}` : '💻 Steam • 0 u';
+      const coverUrl = g.cover || `https://cdn.akamai.steamstatic.com/steam/apps/${appId}/header.jpg`;
+
+      const existing = ITEMS.find(it =>
+        String(it.steamAppId || '') === appId ||
+        (it.cat === 'retro' && it.sub === 'Steam Library' && normalizeStr(it.title) === normalizeStr(g.name))
+      );
+
+      if (existing) {
+        existing.steamAppId = appId;
+        existing.playtimeHours = hours;
+        existing.badge = badgeTxt;
+        if (!existing.img) existing.img = coverUrl;
+        if (hours > 0 && (!existing.status || existing.status === 'backlog')) {
+          existing.status = 'playing';
+        }
+        existing.artChecked = true;
+        updated++;
+      } else {
+        ITEMS.unshift({
+          id: `steam_${appId}`,
+          steamAppId: appId,
+          cat: 'retro',
+          title: g.name,
+          sub: 'Steam Library',
+          rawSub: 'Steam Library',
+          badge: badgeTxt,
+          playtimeHours: hours,
+          status: hours > 0 ? 'playing' : 'backlog',
+          val: 0,
+          loc: 'PC / Steam Deck',
+          img: coverUrl,
+          note: hours > 0 ? `Gespeeld op Steam: ${formatPlaytime(hours)}` : 'Nog niet opgestart op Steam (Backlog).',
+          livePrice: false,
+          artChecked: true
+        });
+        added++;
+      }
+    }
+
+    saveItems();
+    renderVault();
+    if (!silent) {
+      showToast(`💻 Steam klaar! ${added} nieuw, ${updated} bijgewerkt (${games.length} totaal).`);
+    }
+  } catch (err) {
+    if (!silent) {
+      showToast(`Steam sync mislukt (${err.message}). Controleer je Worker URL.`);
+    }
+  }
 }
 
 // ==========================================
@@ -635,6 +738,14 @@ async function fetchItemArtAndPrice(item, forceUpdate = false) {
   }
 
   if (item.cat === 'retro') {
+    if (item.steamAppId) {
+      if (!item.img || forceUpdate) {
+        item.img = `https://cdn.akamai.steamstatic.com/steam/apps/${item.steamAppId}/header.jpg`;
+        updated = true;
+      }
+      item.artChecked = true;
+      return updated;
+    }
     if (!item.img || forceUpdate) {
       const hits = await searchRetroCovers(item.title, item.sub, item.loc, item.badge);
       if (hits[0]?.img) {
@@ -999,14 +1110,26 @@ window.openVersionPicker = async function(id) {
       }));
       options = [...itOpts, ...dzOpts];
     } else if (item.cat === 'retro') {
+      if (item.steamAppId) {
+        options.push({
+          label: 'Steam Official Header',
+          sub: item.sub || 'Steam Library',
+          cardNum: '',
+          img: `https://cdn.akamai.steamstatic.com/steam/apps/${item.steamAppId}/header.jpg`,
+          price: 0
+        });
+      }
       const hits = await searchRetroCovers(item.title, item.sub, item.loc, item.badge);
-      options = hits.map(h => ({
-        label: h.label,
-        sub: item.sub || 'Retro',
-        cardNum: '',
-        img: h.img,
-        price: 0
-      }));
+      options = [
+        ...options,
+        ...hits.map(h => ({
+          label: h.label,
+          sub: item.sub || 'Retro',
+          cardNum: '',
+          img: h.img,
+          price: 0
+        }))
+      ];
     }
   } catch (e) {}
 
@@ -1065,7 +1188,7 @@ document.getElementById('statsBox').onclick = () => {
     <div style="display:flex;gap:14px;flex-wrap:wrap">
       <span>💿 Vinyl: <b>€${vVal.toLocaleString('nl-BE')}</b></span>
       <span>✨ TCG: <b>€${tVal.toLocaleString('nl-BE')}</b></span>
-      <span>🕹️ Retro &amp; Arcade: <b>€${rVal.toLocaleString('nl-BE')}</b></span>
+      <span>🕹️ Retro &amp; Games: <b>€${rVal.toLocaleString('nl-BE')}</b></span>
     </div>
     <button class="btn-glass" style="padding:4px 10px;font-size:11px" onclick="navigator.clipboard?.writeText('€${tot.toFixed(2)}');showToast('Totaalwaarde gekopieerd voor Holdings!')">📋 Kopieer totaal (€${tot.toLocaleString('nl-BE')})</button>
   `;
@@ -1108,6 +1231,10 @@ function sortItemsList(list) {
       .filter(it => (Number(it.val) || 0) > 0)
       .sort((a, b) => (Number(b.val) || 0) - (Number(a.val) || 0))
       .slice(0, 10);
+  }
+
+  if (SORT_MODE === 'playtime_desc') {
+    return arr.sort((a, b) => (Number(b.playtimeHours) || 0) - (Number(a.playtimeHours) || 0) || (a.title || '').localeCompare(b.title || '', 'nl'));
   }
 
   if (SORT_MODE === 'val_desc') {
@@ -1206,7 +1333,8 @@ function getFilteredItems() {
       else {
         const cName = normalizeConsoleName(item.sub, item.loc, item.badge);
         if (SELECTED_CONSOLE && cName !== SELECTED_CONSOLE) matchCat = false;
-        else if (ACTIVE_RETRO_FILTER === 'physical') matchCat = !cName.toLowerCase().startsWith('steam deck');
+        else if (ACTIVE_RETRO_FILTER === 'physical') matchCat = !cName.toLowerCase().startsWith('steam deck') && cName !== 'Steam Library';
+        else if (ACTIVE_RETRO_FILTER === 'steam') matchCat = cName === 'Steam Library';
         else if (ACTIVE_RETRO_FILTER === 'steamdeck') matchCat = cName.toLowerCase().startsWith('steam deck');
         else if (ACTIVE_RETRO_FILTER === 'backlog') matchCat = item.status === 'backlog';
         else matchCat = true;
@@ -1225,11 +1353,12 @@ function renderVault() {
   const grid = document.getElementById('vaultGrid');
   const breadcrumb = document.getElementById('retroBreadcrumb');
 
-  // RETRO TAB -> STAP 1: TOON ALLE CONSOLES ALS KAARTEN
-  if (ACTIVE_CAT === 'retro' && !SELECTED_CONSOLE && !SEARCH_QUERY && SORT_MODE !== 'top10') {
+  // RETRO TAB -> STAP 1: TOON ALLE CONSOLES & STEAM LIBRARY ALS KAARTEN
+  if (ACTIVE_CAT === 'retro' && !SELECTED_CONSOLE && !SEARCH_QUERY && SORT_MODE !== 'top10' && SORT_MODE !== 'playtime_desc') {
     breadcrumb.style.display = 'none';
     let allConsoles = getAllConsoles().filter(c => {
-      if (ACTIVE_RETRO_FILTER === 'physical') return c.type !== 'steamdeck';
+      if (ACTIVE_RETRO_FILTER === 'physical') return c.type !== 'steamdeck' && c.type !== 'steam';
+      if (ACTIVE_RETRO_FILTER === 'steam') return c.type === 'steam';
       if (ACTIVE_RETRO_FILTER === 'steamdeck') return c.type === 'steamdeck';
       if (ACTIVE_RETRO_FILTER === 'backlog') {
         return ITEMS.some(it => it.cat === 'retro' && normalizeConsoleName(it.sub, it.loc, it.badge) === c.name && it.status === 'backlog');
@@ -1248,29 +1377,36 @@ function renderVault() {
     else allConsoles.sort((a, b) => gameCountFor(b.name) - gameCountFor(a.name));
 
     const retroVal = retroItems.reduce((s, it) => s + (Number(it.val) || 0), 0);
-    document.getElementById('totalCount').textContent = `${allConsoles.length} consoles`;
+    document.getElementById('totalCount').textContent = `${allConsoles.length} platformen`;
     document.getElementById('totalValue').textContent = retroVal > 0 ? `€${retroVal.toLocaleString('nl-BE')}` : '—';
 
     grid.innerHTML = allConsoles.map(c => {
       const count = gameCountFor(c.name);
       const cVal = valFor(c.name);
       const safeName = c.name.replace(/'/g, "\\'");
+      const typeLabel = c.type === 'steam'
+        ? '💻 Steam'
+        : (c.type === 'steamdeck' ? '🎮 Steam Deck' : '🕹️ Hardware');
+      const totalHours = c.type === 'steam'
+        ? Math.round(retroItems.filter(it => it.sub === 'Steam Library').reduce((s, it) => s + (Number(it.playtimeHours) || 0), 0))
+        : 0;
+
       return `
         <article class="kiosk-card console-hub" onclick="openConsoleView('${safeName}')">
           <div class="art-box console-contain">
             ${c.img
               ? `<img src="${c.img}" alt="${c.name}" loading="lazy" onerror="this.style.display='none';this.nextElementSibling.style.display='block'">
                  <div class="art-fallback" style="display:none">🎮</div>`
-              : `<div class="art-fallback">🎮</div>`
+              : `<div class="art-fallback">${c.type === 'steam' ? '💻' : '🎮'}</div>`
             }
-            <span class="badge-top">${c.type === 'steamdeck' ? '🎮 Steam Deck' : '🕹️ Hardware'}</span>
+            <span class="badge-top">${typeLabel}</span>
             <button class="console-edit-btn" title="Bewerk console-afbeelding & info" onclick="openConsoleEditor(event, '${safeName}')">✏️</button>
             <span class="badge-val">${count} ${count === 1 ? 'item' : 'games'}</span>
           </div>
           <div class="card-body">
             <div class="card-title">${c.name}</div>
             <div class="card-sub">${c.badge || (c.type === 'steamdeck' ? 'Emulator' : 'Fysieke console')}</div>
-            <div class="card-loc">📍 ${c.loc}${cVal > 0 ? ` • €${cVal}` : ''}</div>
+            <div class="card-loc">📍 ${c.loc}${totalHours > 0 ? ` • ⏱️ ${totalHours} u` : ''}${cVal > 0 ? ` • €${cVal}` : ''}</div>
           </div>
         </article>
       `;
@@ -1280,13 +1416,23 @@ function renderVault() {
 
   // RETRO TAB -> STAP 2: TOON BREADCRUMB BOVEN DE GAMES VAN DE GEKOZEN CONSOLE
   if (ACTIVE_CAT === 'retro' && SELECTED_CONSOLE) {
+    const isSteamView = SELECTED_CONSOLE === 'Steam Library';
+    const steamGames = isSteamView ? ITEMS.filter(it => it.cat === 'retro' && it.sub === 'Steam Library') : [];
+    const totalSteamHours = isSteamView
+      ? Math.round(steamGames.reduce((s, it) => s + (Number(it.playtimeHours) || 0), 0) * 10) / 10
+      : 0;
+
     breadcrumb.style.display = 'flex';
     breadcrumb.innerHTML = `
-      <div style="display:flex;align-items:center;gap:10px">
-        <button class="btn-glass" style="padding:6px 12px" onclick="backToAllConsoles()">← Alle Consoles</button>
-        <span style="font-weight:800;font-size:14px">🎮 ${SELECTED_CONSOLE}</span>
+      <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">
+        <button class="btn-glass" style="padding:6px 12px" onclick="backToAllConsoles()">← Alle Platformen</button>
+        <span style="font-weight:800;font-size:14px">${isSteamView ? '💻' : '🎮'} ${SELECTED_CONSOLE}</span>
+        ${isSteamView && totalSteamHours > 0 ? `<span class="muted" style="font-size:12px">• ⏱️ ${totalSteamHours.toLocaleString('nl-BE')} u totaal gespeeld</span>` : ''}
       </div>
-      <button class="btn-gold" style="padding:6px 12px;font-size:12px" onclick="quickAddGameForConsole('${SELECTED_CONSOLE.replace(/'/g, "\\'")}')">+ Game toevoegen</button>
+      ${isSteamView
+        ? `<button class="btn-gold" style="padding:6px 12px;font-size:12px" onclick="syncSteamLibrary(false)">💻 Ververs Steam</button>`
+        : `<button class="btn-gold" style="padding:6px 12px;font-size:12px" onclick="quickAddGameForConsole('${SELECTED_CONSOLE.replace(/'/g, "\\'")}')">+ Game toevoegen</button>`
+      }
     `;
   } else {
     breadcrumb.style.display = 'none';
@@ -1299,7 +1445,7 @@ function renderVault() {
   document.getElementById('totalValue').textContent = totalVal > 0 ? `€${totalVal.toLocaleString('nl-BE', { minimumFractionDigits: 0, maximumFractionDigits: 2 })}` : '—';
 
   if (list.length === 0) {
-    grid.innerHTML = `<div class="muted" style="grid-column:1/-1;text-align:center;padding:40px 16px">Nog geen items in deze selectie. Klik op <b>+ Nieuw</b> of importeer een bestand via ⚙️.</div>`;
+    grid.innerHTML = `<div class="muted" style="grid-column:1/-1;text-align:center;padding:40px 16px">Nog geen items in deze selectie. Klik op <b>💻 Steam Sync</b>, <b>+ Nieuw</b> of importeer een bestand via ⚙️.</div>`;
     return;
   }
 
@@ -1326,15 +1472,16 @@ function renderVault() {
     }
 
     const isTcg = TCG_CATS.includes(item.cat);
-    const isContain = isTcg || item.cat === 'retro';
+    const isSteamGame = Boolean(item.steamAppId) || item.sub === 'Steam Library';
+    const isContain = isTcg || (item.cat === 'retro' && !isSteamGame);
     const stText = statusBadgeText(item.status);
     htmlParts.push(`
       <article class="kiosk-card ${isTcg ? 'tcg' : item.cat}" data-id="${item.id}">
         <div class="art-box ${isContain ? 'tcg-contain' : ''}">
           ${item.img
             ? `<img src="${item.img}" alt="${item.title}" loading="lazy" onerror="this.style.display='none';this.nextElementSibling.style.display='block'">
-               <div class="art-fallback" style="display:none">${catIcon(item.cat)}</div>`
-            : `<div class="art-fallback">${catIcon(item.cat)}</div>`
+               <div class="art-fallback" style="display:none">${isSteamGame ? '💻' : catIcon(item.cat)}</div>`
+            : `<div class="art-fallback">${isSteamGame ? '💻' : catIcon(item.cat)}</div>`
           }
           ${item.badge ? `<span class="badge-top">${item.badge}</span>` : ''}
           ${stText ? `<span class="badge-status">${stText}</span>` : ''}
@@ -1398,6 +1545,7 @@ sortSel.onchange = (e) => {
   renderVault();
 };
 
+document.getElementById('btnSyncSteam').onclick = () => syncSteamLibrary(false);
 document.getElementById('btnSyncLive').onclick = () => syncMissingItems(false);
 
 document.getElementById('btnRandomPick').onclick = () => {
@@ -1418,7 +1566,7 @@ document.getElementById('btnRandomPick').onclick = () => {
         ${pickedConsole.img ? `<img src="${pickedConsole.img}" style="width:100%;height:100%;object-fit:contain;padding:6px">` : '🎮'}
       </div>
       <div style="flex:1;min-width:190px">
-        <div class="eyebrow">🎮 CONSOLE PICK OF THE DAY</div>
+        <div class="eyebrow">🎮 PLATFORM PICK OF THE DAY</div>
         <div style="font-size:19px;font-weight:900;margin:2px 0">${pickedConsole.name}</div>
         <div class="muted" style="font-size:13px">
           ${gamesOnConsole.length} ${gamesOnConsole.length === 1 ? 'game' : 'games'} beschikbaar
@@ -1480,14 +1628,15 @@ window.openDetailModal = function(id) {
   const item = ITEMS.find(x => x.id === id);
   if (!item) return;
 
-  const isContain = TCG_CATS.includes(item.cat) || item.cat === 'retro';
+  const isSteamGame = Boolean(item.steamAppId) || item.sub === 'Steam Library';
+  const isContain = TCG_CATS.includes(item.cat) || (item.cat === 'retro' && !isSteamGame);
   const googleQuery = encodeURIComponent(`${item.title} ${item.sub || ''} ${item.cat === 'retro' ? 'box art' : 'cover'}`);
   const visualHtml = item.cat === 'vinyl'
     ? `<div class="vinyl-stage">
          <div class="sleeve-cover">${item.img ? `<img src="${item.img}">` : '💿'}</div>
          <div class="vinyl-disc"></div>
        </div>`
-    : `<div class="sleeve-cover" style="margin:6px auto 18px;width:200px;height:220px;background:#0b0f17">
+    : `<div class="sleeve-cover" style="margin:6px auto 18px;width:${isSteamGame ? '280px' : '200px'};height:${isSteamGame ? '140px' : '220px'};background:#0b0f17">
          ${item.img ? `<img src="${item.img}" style="object-fit:${isContain ? 'contain' : 'cover'}">` : catIcon(item.cat)}
        </div>`;
 
@@ -1503,17 +1652,18 @@ window.openDetailModal = function(id) {
     </div>
     ${visualHtml}
     <h2 style="text-align:center">${item.title}</h2>
-    <div class="muted" style="text-align:center;font-size:13px;margin-top:4px">${item.sub || ''}${item.cardNum ? ` • #${item.cardNum}` : ''}</div>
+    <div class="muted" style="text-align:center;font-size:13px;margin-top:4px">${item.sub || ''}${item.cardNum ? ` • #${item.cardNum}` : ''}${typeof item.playtimeHours === 'number' ? ` • ⏱️ ${formatPlaytime(item.playtimeHours)}` : ''}</div>
 
     <div style="display:flex;justify-content:center;gap:8px;flex-wrap:wrap;margin-top:10px">
       <button class="btn-glass" style="font-size:12px;padding:6px 12px" onclick="openVersionPicker('${item.id}')">🎨 Kies andere hoes / versie</button>
+      ${item.steamAppId ? `<a href="https://store.steampowered.com/app/${item.steamAppId}" target="_blank" rel="noopener" class="btn-glass" style="font-size:12px;padding:6px 12px;text-decoration:none">💻 Open op Steam</a>` : ''}
       <a href="https://www.google.com/search?tbm=isch&q=${googleQuery}" target="_blank" rel="noopener" class="btn-glass" style="font-size:12px;padding:6px 12px;text-decoration:none">🔍 Zoek cover op Google</a>
     </div>
     <div id="versionPickerBox" style="display:none;margin-top:10px;padding:10px;background:rgba(255,255,255,.03);border-radius:12px;border:1px solid var(--border)"></div>
 
     <div class="detail-meta">
       <div style="display:flex;align-items:center;gap:8px">
-        <span>${item.cat === 'retro' ? '🎮 <b>Console:</b>' : '📀 <b>Set / Artiest:</b>'}</span>
+        <span>${item.cat === 'retro' ? '🎮 <b>Platform:</b>' : '📀 <b>Set / Artiest:</b>'}</span>
         ${subEditorHtml}
       </div>
       <div style="display:flex;align-items:center;gap:8px">
@@ -1531,7 +1681,7 @@ window.openDetailModal = function(id) {
           <option value="pokemon" ${item.cat === 'pokemon' ? 'selected' : ''}>⚡ Pokémon</option>
           <option value="yugioh" ${item.cat === 'yugioh' ? 'selected' : ''}>🐉 Yu-Gi-Oh!</option>
           <option value="mtg" ${item.cat === 'mtg' ? 'selected' : ''}>🧙‍♂️ Magic (MTG)</option>
-          <option value="retro" ${item.cat === 'retro' ? 'selected' : ''}>🕹️ Retro</option>
+          <option value="retro" ${item.cat === 'retro' ? 'selected' : ''}>🕹️ Game / Retro</option>
         </select>
         <span>🎯 <b>Status:</b></span>
         <select id="editStatusSel" style="padding:5px 8px">
@@ -1615,6 +1765,7 @@ document.getElementById('btnOpenAdd').onclick = () => {
 };
 
 document.getElementById('btnOpenTools').onclick = () => {
+  document.getElementById('inpSteamWorkerUrl').value = localStorage.getItem(STEAM_WORKER_KEY) || DEFAULT_STEAM_WORKER;
   document.getElementById('inpDiscogsToken').value = localStorage.getItem(TOKEN_KEY) || '';
   document.getElementById('inpRawgKey').value = localStorage.getItem(RAWG_KEY) || '';
   document.getElementById('toolsModal').style.display = 'flex';
@@ -1622,6 +1773,14 @@ document.getElementById('btnOpenTools').onclick = () => {
 document.querySelectorAll('[data-close]').forEach(b => {
   b.onclick = () => document.getElementById(b.dataset.close).style.display = 'none';
 });
+
+document.getElementById('btnModalSteamSync').onclick = async () => {
+  const url = document.getElementById('inpSteamWorkerUrl').value.trim();
+  if (url) localStorage.setItem(STEAM_WORKER_KEY, url);
+  else localStorage.removeItem(STEAM_WORKER_KEY);
+  document.getElementById('toolsModal').style.display = 'none';
+  await syncSteamLibrary(false);
+};
 
 document.getElementById('btnAutoCover').onclick = async () => {
   const cat = document.getElementById('inpCat').value;
@@ -1919,8 +2078,11 @@ document.getElementById('smartImportFile').onchange = async (e) => {
 };
 
 document.getElementById('btnSaveKeys').onclick = () => {
+  const steamUrl = document.getElementById('inpSteamWorkerUrl').value.trim();
   const tok = document.getElementById('inpDiscogsToken').value.trim();
   const rawg = document.getElementById('inpRawgKey').value.trim();
+  if (steamUrl) localStorage.setItem(STEAM_WORKER_KEY, steamUrl);
+  else localStorage.removeItem(STEAM_WORKER_KEY);
   if (tok) localStorage.setItem(TOKEN_KEY, tok);
   else localStorage.removeItem(TOKEN_KEY);
   if (rawg) localStorage.setItem(RAWG_KEY, rawg);
@@ -1931,7 +2093,7 @@ document.getElementById('btnSaveKeys').onclick = () => {
 
 document.getElementById('btnExportJson').onclick = () => {
   const payload = {
-    version: 13,
+    version: 14,
     app: 'The Vault',
     exportedAt: new Date().toISOString(),
     items: ITEMS,
